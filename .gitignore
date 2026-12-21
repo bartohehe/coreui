@@ -1,0 +1,31 @@
+# Specyfikacja i makieta zostają tylko lokalnie
+PROMPT.md
+/design/
+
+# Wynik budowania
+/bin/
+.task/
+web/dist/*
+!web/dist/.gitkeep
+
+# Lokalna konfiguracja
+/config.yaml
+.env
+
+# Node
+node_modules/
+*.tsbuildinfo
+
+# Playwright
+web/test-results/
+web/playwright-report/
+
+# Edytory i system
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+
+# Lokalne ustawienia Claude
+.claude/settings.local.json

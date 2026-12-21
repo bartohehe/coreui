@@ -1,0 +1,6 @@
+# LF w repo i w katalogu roboczym, żeby gofmt i narzędzia frontendu
+# działały tak samo na Windows, macOS i Linuksie.
+* text=auto eol=lf
+
+*.woff2 binary
+*.png   binary
