@@ -69,11 +69,28 @@ func readFixture() (map[string]string, error) {
 func (s *Store) ConfigMap(context.Context) (store.ConfigMap, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	return s.snapshot(), nil
+}
+
+// snapshot must be called with the lock held.
+func (s *Store) snapshot() store.ConfigMap {
 	return store.ConfigMap{
 		ResourceVersion: strconv.Itoa(s.version),
 		// A copy, because the caller reads it after the lock is released.
 		Data: maps.Clone(s.data),
-	}, nil
+	}
+}
+
+// UpdateConfigMap implements store.Store.
+func (s *Store) UpdateConfigMap(_ context.Context, resourceVersion, key, value string) (store.ConfigMap, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if resourceVersion != strconv.Itoa(s.version) {
+		return store.ConfigMap{}, store.ErrConflict
+	}
+	s.data[key] = value
+	s.version++
+	return s.snapshot(), nil
 }
 
 // Pods implements store.Store.

@@ -6,6 +6,7 @@ import (
 	"github.com/bartohehe/coreui/internal/config"
 	"github.com/bartohehe/coreui/internal/corefile"
 	"github.com/bartohehe/coreui/internal/store"
+	"github.com/bartohehe/coreui/internal/zone"
 )
 
 type configResponse struct {
@@ -18,6 +19,8 @@ type configResponse struct {
 	Deployment string       `json:"deployment"`
 	Zones      []zoneInfo   `json:"zones"`
 	Subnets    []subnetInfo `json:"subnets"`
+	// Hosts are the entries of the hosts plugin. They take addresses too.
+	Hosts []zone.Host `json:"hosts"`
 	// CorefileError is set when the zones could not be determined.
 	CorefileError string `json:"corefileError,omitempty"`
 }
@@ -59,6 +62,7 @@ func (a *api) handleConfig(w http.ResponseWriter, r *http.Request) {
 		Deployment: a.cfg.Deployment,
 		Zones:      []zoneInfo{}, // not nil, so that JSON has [] and not null
 		Subnets:    subnets(a.cfg.Subnets),
+		Hosts:      []zone.Host{},
 	}
 
 	// A broken Corefile must not take the whole panel down: the user needs
@@ -70,6 +74,10 @@ func (a *api) handleConfig(w http.ResponseWriter, r *http.Request) {
 	for _, z := range corefile.ZoneFiles(blocks) {
 		_, ok := cm.Data[z.Key()]
 		resp.Zones = append(resp.Zones, zoneInfo{Name: z.Zone, File: z.Path, Key: z.Key(), Missing: !ok})
+	}
+	for _, h := range corefile.HostsSources(blocks) {
+		resp.Hosts = append(resp.Hosts, zone.ParseHosts(cm.Data[h.Key()])...)
+		resp.Hosts = append(resp.Hosts, zone.ParseHosts(h.Inline)...)
 	}
 	writeJSON(w, http.StatusOK, resp)
 }

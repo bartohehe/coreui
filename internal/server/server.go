@@ -3,12 +3,15 @@ package server
 
 import (
 	"encoding/json"
+	"errors"
 	"io/fs"
 	"log/slog"
 	"net/http"
+	"time"
 
 	"github.com/bartohehe/coreui/internal/config"
 	"github.com/bartohehe/coreui/internal/store"
+	"github.com/bartohehe/coreui/internal/zone"
 )
 
 // Options configures the handler.
@@ -20,6 +23,8 @@ type Options struct {
 	UI fs.FS
 	// Version of the panel itself.
 	Version string
+	// Now is replaced in tests. Nil means time.Now.
+	Now func() time.Time
 }
 
 // api holds what the handlers share. Handlers are methods on it, which
@@ -29,6 +34,7 @@ type api struct {
 	cfg     config.Config
 	store   store.Store
 	version string
+	now     func() time.Time
 }
 
 // New returns the root HTTP handler.
@@ -37,13 +43,18 @@ type api struct {
 // for example "GET /healthz". A request with a matching path but another
 // method gets 405 Method Not Allowed automatically.
 func New(opts Options) http.Handler {
-	a := &api{log: opts.Logger, cfg: opts.Config, store: opts.Store, version: opts.Version}
+	a := &api{log: opts.Logger, cfg: opts.Config, store: opts.Store, version: opts.Version, now: opts.Now}
+	if a.now == nil {
+		a.now = time.Now
+	}
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", handleHealthz)
 	mux.HandleFunc("GET /readyz", a.handleReadyz)
 	mux.HandleFunc("GET /api/config", a.handleConfig)
 	mux.HandleFunc("GET /api/status", a.handleStatus)
+	mux.HandleFunc("GET /api/zones/{zone}", a.handleGetZone)
+	mux.HandleFunc("PUT /api/zones/{zone}", a.write(a.handlePutZone))
 	mux.HandleFunc("GET /api/", handleAPINotFound)
 	mux.Handle("GET /", staticHandler(opts.Logger, opts.UI))
 
@@ -52,6 +63,19 @@ func New(opts Options) http.Handler {
 	// CrossOriginProtection rejects such requests with 403.
 	protection := http.NewCrossOriginProtection()
 	return securityHeaders(protection.Handler(mux))
+}
+
+// write wraps every handler that changes something and rejects the request
+// in read-only mode. The frontend hides the buttons, but only this check
+// guarantees that nothing is written.
+func (a *api) write(next http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if a.cfg.ReadOnly {
+			writeError(w, http.StatusForbidden, "read_only", "Panel działa w trybie tylko do odczytu.")
+			return
+		}
+		next(w, r)
+	}
 }
 
 // handleHealthz reports that the process is alive. It never checks the
@@ -99,6 +123,8 @@ func writeJSON(w http.ResponseWriter, status int, v any) {
 type errorBody struct {
 	Code    string `json:"code"`
 	Message string `json:"message"`
+	// Record points at the record that broke a rule.
+	Record *zone.Invalid `json:"record,omitempty"`
 }
 
 func writeError(w http.ResponseWriter, status int, code, message string) {
@@ -108,8 +134,22 @@ func writeError(w http.ResponseWriter, status int, code, message string) {
 // clusterError logs the technical cause and gives the user a readable one.
 func (a *api) clusterError(w http.ResponseWriter, what string, err error) {
 	a.log.Error(what, "err", err)
-	writeError(w, http.StatusBadGateway, "cluster_unavailable",
-		"Nie udało się odczytać danych z klastra. Szczegóły są w logu panelu.")
+	code, message := "cluster_unavailable", "Klaster nie odpowiada. Szczegóły są w logu panelu."
+	switch {
+	case errors.Is(err, store.ErrNotFound):
+		code = "not_in_cluster"
+		message = "W klastrze nie ma ConfigMap lub wdrożenia z konfiguracji panelu. Sprawdź pola namespace, configMap i deployment."
+	case errors.Is(err, store.ErrForbidden):
+		code = "cluster_forbidden"
+		message = "Konto panelu nie ma potrzebnych uprawnień w klastrze. Sprawdź Role i RoleBinding."
+	}
+	writeError(w, http.StatusBadGateway, code, message)
+}
+
+// internalError is for failures that point at a bug in the panel.
+func (a *api) internalError(w http.ResponseWriter, what string, err error) {
+	a.log.Error(what, "err", err)
+	writeError(w, http.StatusInternalServerError, "internal", "Błąd panelu, nic nie zapisano. Szczegóły są w logu panelu.")
 }
 
 // securityHeaders makes the browser stricter:

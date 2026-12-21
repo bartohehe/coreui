@@ -5,13 +5,28 @@ package store
 
 import (
 	"context"
+	"errors"
 	"time"
+)
+
+// Errors every implementation reports, so that callers do not depend on the
+// Kubernetes packages. Check them with errors.Is.
+var (
+	// ErrConflict means the ConfigMap changed since it was read.
+	ErrConflict = errors.New("the ConfigMap was changed by somebody else")
+	// ErrNotFound means the object does not exist.
+	ErrNotFound = errors.New("not found")
+	// ErrForbidden means the panel's account lacks a permission.
+	ErrForbidden = errors.New("forbidden")
 )
 
 // Store is the panel's view of the CoreDNS deployment.
 type Store interface {
 	// ConfigMap returns the ConfigMap with the Corefile, zones and hosts.
 	ConfigMap(ctx context.Context) (ConfigMap, error)
+	// UpdateConfigMap replaces the value of one key and returns the new
+	// state. It returns ErrConflict unless resourceVersion is still current.
+	UpdateConfigMap(ctx context.Context, resourceVersion, key, value string) (ConfigMap, error)
 	// Pods lists the pods of the CoreDNS deployment.
 	Pods(ctx context.Context) ([]Pod, error)
 }

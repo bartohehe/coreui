@@ -1,12 +1,14 @@
 package fake
 
 import (
+	"errors"
 	"testing"
 	"time"
 
 	"github.com/bartohehe/coreui/internal/config"
 	"github.com/bartohehe/coreui/internal/corefile"
 	"github.com/bartohehe/coreui/internal/store"
+	"github.com/bartohehe/coreui/internal/zone"
 )
 
 // Every file the fixture's Corefile refers to has to be in the fixture.
@@ -30,6 +32,9 @@ func TestFixtureIsConsistent(t *testing.T) {
 	for _, z := range zones {
 		if cm.Data[z.Key()] == "" {
 			t.Errorf("zone %s: key %s is missing", z.Zone, z.Key())
+		}
+		if _, err := zone.Parse(z.Zone, cm.Data[z.Key()]); err != nil {
+			t.Errorf("zone %s: %v", z.Zone, err)
 		}
 	}
 	if cm.Data["static.hosts"] == "" {
@@ -55,5 +60,20 @@ func TestConfigMapReturnsACopy(t *testing.T) {
 	second, _ := s.ConfigMap(t.Context())
 	if second.Data[store.CorefileKey] == "changed" {
 		t.Error("changing a returned ConfigMap must not change the store")
+	}
+}
+
+func TestUpdateConfigMapConflict(t *testing.T) {
+	s, err := New(time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	before, _ := s.ConfigMap(t.Context())
+	after, err := s.UpdateConfigMap(t.Context(), before.ResourceVersion, "key", "first")
+	if err != nil || after.Data["key"] != "first" || after.ResourceVersion == before.ResourceVersion {
+		t.Fatalf("update: %+v, %v", after, err)
+	}
+	if _, err := s.UpdateConfigMap(t.Context(), before.ResourceVersion, "key", "second"); !errors.Is(err, store.ErrConflict) {
+		t.Errorf("got %v, want ErrConflict", err)
 	}
 }

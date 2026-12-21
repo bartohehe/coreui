@@ -25,7 +25,10 @@ type stubStore struct {
 }
 
 func (s stubStore) ConfigMap(context.Context) (store.ConfigMap, error) { return s.cm, s.err }
-func (s stubStore) Pods(context.Context) ([]store.Pod, error)          { return nil, s.err }
+func (s stubStore) UpdateConfigMap(context.Context, string, string, string) (store.ConfigMap, error) {
+	return s.cm, s.err
+}
+func (s stubStore) Pods(context.Context) ([]store.Pod, error) { return nil, s.err }
 
 func newHandler(t *testing.T, st store.Store) http.Handler {
 	t.Helper()

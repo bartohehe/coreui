@@ -12,10 +12,13 @@ import (
 	"syscall"
 	"time"
 
+	"k8s.io/client-go/kubernetes"
+
 	"github.com/bartohehe/coreui/internal/config"
 	"github.com/bartohehe/coreui/internal/server"
 	"github.com/bartohehe/coreui/internal/store"
 	"github.com/bartohehe/coreui/internal/store/fake"
+	"github.com/bartohehe/coreui/internal/store/kube"
 	"github.com/bartohehe/coreui/web"
 )
 
@@ -38,7 +41,7 @@ func run() error {
 	}
 	logger := slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: cfg.LogLevel}))
 
-	st, err := openStore(&cfg)
+	st, err := openStore(&cfg, logger)
 	if err != nil {
 		return err
 	}
@@ -83,10 +86,19 @@ func run() error {
 	return nil
 }
 
-func openStore(cfg *config.Config) (store.Store, error) {
+func openStore(cfg *config.Config, logger *slog.Logger) (store.Store, error) {
 	if cfg.Fake {
 		fake.ApplyDefaults(cfg)
 		return fake.New(time.Now())
 	}
-	return nil, errors.New("the cluster connection is not implemented yet, start with PANEL_FAKE=1")
+	restCfg, source, err := kube.RESTConfig()
+	if err != nil {
+		return nil, err
+	}
+	logger.Info("kubernetes api", "host", restCfg.Host, "config", source)
+	client, err := kubernetes.NewForConfig(restCfg)
+	if err != nil {
+		return nil, fmt.Errorf("kubernetes client: %w", err)
+	}
+	return kube.New(client, cfg.Namespace, cfg.ConfigMap, cfg.Deployment), nil
 }
