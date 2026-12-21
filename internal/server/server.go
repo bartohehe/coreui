@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/bartohehe/coreui/internal/config"
+	"github.com/bartohehe/coreui/internal/corefile"
 	"github.com/bartohehe/coreui/internal/store"
 	"github.com/bartohehe/coreui/internal/zone"
 )
@@ -55,6 +56,10 @@ func New(opts Options) http.Handler {
 	mux.HandleFunc("GET /api/status", a.handleStatus)
 	mux.HandleFunc("GET /api/zones/{zone}", a.handleGetZone)
 	mux.HandleFunc("PUT /api/zones/{zone}", a.write(a.handlePutZone))
+	mux.HandleFunc("GET /api/corefile", a.handleGetCorefile)
+	mux.HandleFunc("PUT /api/corefile", a.write(a.handlePutCorefile))
+	mux.HandleFunc("POST /api/corefile/analysis", a.handleAnalyzeCorefile)
+	mux.HandleFunc("POST /api/rollout-restart", a.write(a.handleRestart))
 	mux.HandleFunc("GET /api/", handleAPINotFound)
 	mux.Handle("GET /", staticHandler(opts.Logger, opts.UI))
 
@@ -125,6 +130,8 @@ type errorBody struct {
 	Message string `json:"message"`
 	// Record points at the record that broke a rule.
 	Record *zone.Invalid `json:"record,omitempty"`
+	// Corefile says why a Corefile was not accepted.
+	Corefile *corefile.Problem `json:"corefile,omitempty"`
 }
 
 func writeError(w http.ResponseWriter, status int, code, message string) {

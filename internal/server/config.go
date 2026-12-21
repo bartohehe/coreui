@@ -1,6 +1,7 @@
 package server
 
 import (
+	"errors"
 	"net/http"
 
 	"github.com/bartohehe/coreui/internal/config"
@@ -21,8 +22,15 @@ type configResponse struct {
 	Subnets    []subnetInfo `json:"subnets"`
 	// Hosts are the entries of the hosts plugin. They take addresses too.
 	Hosts []zone.Host `json:"hosts"`
-	// CorefileError is set when the zones could not be determined.
-	CorefileError string `json:"corefileError,omitempty"`
+	// CorefileProblem is set when the zones could not be determined.
+	CorefileProblem *corefile.Problem `json:"corefileProblem"`
+	// ArgoCD is null when nothing suggests that it manages the ConfigMap.
+	ArgoCD *argoCDInfo `json:"argoCD"`
+}
+
+type argoCDInfo struct {
+	Certainty   store.Certainty `json:"certainty"`
+	Application string          `json:"application"`
 }
 
 type zoneInfo struct {
@@ -68,8 +76,12 @@ func (a *api) handleConfig(w http.ResponseWriter, r *http.Request) {
 	// A broken Corefile must not take the whole panel down: the user needs
 	// the panel to repair it.
 	blocks, err := corefile.Parse(cm.Data[store.CorefileKey])
-	if err != nil {
-		resp.CorefileError = err.Error()
+	// errors.As fills the field when err is a *Problem, which Parse promises.
+	if err != nil && !errors.As(err, &resp.CorefileProblem) {
+		a.log.Error("parse Corefile", "err", err)
+	}
+	if certainty, app := cm.ArgoCD(a.cfg.Namespace, a.cfg.ConfigMap); certainty != store.ArgoCDNo {
+		resp.ArgoCD = &argoCDInfo{certainty, app}
 	}
 	for _, z := range corefile.ZoneFiles(blocks) {
 		_, ok := cm.Data[z.Key()]

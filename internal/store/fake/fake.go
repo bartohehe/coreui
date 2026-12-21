@@ -34,18 +34,23 @@ func New(now time.Time) (*Store, error) {
 	if err != nil {
 		return nil, err
 	}
+	return &Store{version: 1, data: data, pods: newPods("6f8b9c7d4", now.Add(-50*time.Hour))}, nil
+}
+
+// newPods returns the two replicas of one rollout.
+func newPods(rollout string, created time.Time) []store.Pod {
 	pod := func(suffix, ip string) store.Pod {
 		return store.Pod{
-			Name:    "coredns-lan-6f8b9c7d4-" + suffix,
+			Name:    "coredns-lan-" + rollout + "-" + suffix,
 			Node:    "m920q",
 			IP:      ip,
 			Image:   "coredns/coredns:1.15.0",
 			Phase:   "Running",
 			Ready:   true,
-			Created: now.Add(-50 * time.Hour),
+			Created: created,
 		}
 	}
-	return &Store{version: 1, data: data, pods: []store.Pod{pod("k2xlp", "10.244.0.21"), pod("q8vtn", "10.244.0.22")}}, nil
+	return []store.Pod{pod("k2xlp", "10.244.0.21"), pod("q8vtn", "10.244.0.22")}
 }
 
 func readFixture() (map[string]string, error) {
@@ -91,6 +96,15 @@ func (s *Store) UpdateConfigMap(_ context.Context, resourceVersion, key, value s
 	s.data[key] = value
 	s.version++
 	return s.snapshot(), nil
+}
+
+// Restart implements store.Store. The new pods are ready at once.
+func (s *Store) Restart(_ context.Context, now time.Time) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	// Real names carry a hash of the pod template; the time serves as well.
+	s.pods = newPods(strconv.FormatInt(now.Unix(), 36), now)
+	return nil
 }
 
 // Pods implements store.Store.

@@ -3,10 +3,12 @@ package kube
 import (
 	"context"
 	"fmt"
+	"time"
 
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/client-go/kubernetes"
 
 	"github.com/bartohehe/coreui/internal/store"
@@ -104,6 +106,22 @@ func (s *Store) Pods(ctx context.Context) ([]store.Pod, error) {
 		pods = append(pods, convertPod(&list.Items[i]))
 	}
 	return pods, nil
+}
+
+// Restart implements store.Store. Kubernetes has no restart operation:
+// "kubectl rollout restart" changes this annotation in the pod template, and
+// the deployment replaces its pods because the template is different.
+func (s *Store) Restart(ctx context.Context, now time.Time) error {
+	ctx, cancel := context.WithTimeout(ctx, requestTimeout)
+	defer cancel()
+	patch := fmt.Sprintf(`{"spec":{"template":{"metadata":{"annotations":{"kubectl.kubernetes.io/restartedAt":%q}}}}}`,
+		now.Format(time.RFC3339))
+	_, err := s.client.AppsV1().Deployments(s.namespace).Patch(ctx, s.deployment,
+		types.StrategicMergePatchType, []byte(patch), metav1.PatchOptions{FieldManager: userAgent})
+	if err != nil {
+		return translate("restart Deployment "+s.namespace+"/"+s.deployment, err)
+	}
+	return nil
 }
 
 func convertPod(p *corev1.Pod) store.Pod {

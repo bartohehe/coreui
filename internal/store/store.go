@@ -27,6 +27,9 @@ type Store interface {
 	// UpdateConfigMap replaces the value of one key and returns the new
 	// state. It returns ErrConflict unless resourceVersion is still current.
 	UpdateConfigMap(ctx context.Context, resourceVersion, key, value string) (ConfigMap, error)
+	// Restart replaces all pods of the deployment, like
+	// "kubectl rollout restart".
+	Restart(ctx context.Context, now time.Time) error
 	// Pods lists the pods of the CoreDNS deployment.
 	Pods(ctx context.Context) ([]Pod, error)
 }

@@ -3,6 +3,7 @@ package kube
 import (
 	"errors"
 	"testing"
+	"time"
 
 	appsv1 "k8s.io/api/apps/v1"
 	corev1 "k8s.io/api/core/v1"
@@ -105,5 +106,22 @@ func TestPodsFollowTheDeploymentSelector(t *testing.T) {
 	}
 	if p := pods[0]; !p.Ready || p.Restarts != 3 || p.Node != "m920q" || p.Image != "coredns/coredns:1.15.0" {
 		t.Errorf("unexpected pod: %+v", p)
+	}
+}
+
+func TestRestartChangesOnlyThePodTemplate(t *testing.T) {
+	dep := &appsv1.Deployment{ObjectMeta: object("coredns-lan", map[string]string{"keep": "me"})}
+	dep.Spec.Template.Annotations = map[string]string{"keep": "me"}
+	s, client := newStore(dep)
+	if err := s.Restart(t.Context(), time.Date(2026, 12, 21, 12, 0, 0, 0, time.UTC)); err != nil {
+		t.Fatal(err)
+	}
+	got, err := client.AppsV1().Deployments("lan-dns").Get(t.Context(), "coredns-lan", metav1.GetOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	a := got.Spec.Template.Annotations
+	if a["kubectl.kubernetes.io/restartedAt"] != "2026-12-21T12:00:00Z" || a["keep"] != "me" || got.Labels["keep"] != "me" {
+		t.Errorf("labels %v, template annotations %v", got.Labels, a)
 	}
 }

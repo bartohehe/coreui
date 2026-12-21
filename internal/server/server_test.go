@@ -28,6 +28,7 @@ func (s stubStore) ConfigMap(context.Context) (store.ConfigMap, error) { return 
 func (s stubStore) UpdateConfigMap(context.Context, string, string, string) (store.ConfigMap, error) {
 	return s.cm, s.err
 }
+func (s stubStore) Restart(context.Context, time.Time) error  { return s.err }
 func (s stubStore) Pods(context.Context) ([]store.Pod, error) { return nil, s.err }
 
 func newHandler(t *testing.T, st store.Store) http.Handler {
@@ -83,7 +84,7 @@ func TestConfig(t *testing.T) {
 func TestConfigSurvivesBrokenCorefile(t *testing.T) {
 	st := stubStore{cm: store.ConfigMap{Data: map[string]string{"Corefile": ".:53 {\n errors\n"}}}
 	rec := get(t, newHandler(t, st), "/api/config")
-	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "corefileError") {
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `"corefileProblem":{`) {
 		t.Errorf("status %d: %s", rec.Code, rec.Body)
 	}
 }
