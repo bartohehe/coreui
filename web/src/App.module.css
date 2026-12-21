@@ -16,21 +16,12 @@
   gap: 24px;
 }
 
-.title,
-.zoneTitle {
+.title {
   margin: 0;
   font-size: 30px;
   line-height: 1.2;
   font-weight: 600;
   letter-spacing: -0.015em;
-}
-.zoneTitle {
-  font-weight: 500;
-  letter-spacing: -0.02em;
-  overflow-wrap: anywhere;
-}
-.zoneTitle span {
-  color: var(--faint);
 }
 .subtitle {
   margin: 4px 0 0;
@@ -48,20 +39,14 @@
   margin: 0;
 }
 
-.alert {
+.loadError {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: 12px;
-  padding: 12px 14px;
-  border-radius: 6px;
-  background: var(--err-soft);
-  color: var(--err-ink);
-  font-size: 14px;
 }
-.alert p {
+.loadError p {
   margin: 0;
-  overflow-wrap: anywhere;
 }
 
 /* The design reference has no phone layout: 32px at the sides of a 375px

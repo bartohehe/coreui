@@ -12,6 +12,7 @@
     "moduleDetection": "force",
     "allowImportingTsExtensions": false,
     "skipLibCheck": true,
+    "resolveJsonModule": true,
 
     "strict": true,
     "noUnusedLocals": true,

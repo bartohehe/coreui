@@ -5,8 +5,8 @@ rekordy stref, Corefile, ścieżka zapytania, ruch na żywo i stan podów.
 
 Backend w Go, frontend w React, całość w jednej binarce.
 
-**Stan prac:** faza 1 z 7. Działa szkielet na danych przykładowych: odczyt
-stref z Corefile, nawigacja i motywy. Połączenie z klastrem dojdzie w fazie 2.
+**Stan prac:** faza 2 z 7. Działa edycja rekordów z zapisem do ConfigMap,
+mapa adresów i połączenie z klastrem. Edytor Corefile dojdzie w fazie 3.
 
 ## Uruchomienie lokalne
 
@@ -23,6 +23,7 @@ Komendy są takie same na Windows i macOS.
 | Komenda | Co robi |
 |---|---|
 | `task dev` | backend na danych przykładowych i Vite, http://localhost:5190 |
+| `task dev:cluster` | to samo na klastrze z kubeconfig, tylko do odczytu |
 | `task build` | binarka z osadzonym frontendem w `bin/` |
 | `task run:fake` | buduje i uruchamia binarkę, http://localhost:8090 |
 | `task test` | testy Go i Vitest |
@@ -34,6 +35,28 @@ Komendy są takie same na Windows i macOS.
 i `k8s.home.arpa`), plik hosts i dwa pody. Dane są w
 [internal/store/fake/fixture](internal/store/fake/fixture). W panelu widać
 wtedy znacznik „dane przykładowe”.
+
+## Praca z klastrem
+
+Poza klastrem panel używa kubeconfig tak jak `kubectl`: zmienna `KUBECONFIG`
+albo `~/.kube/config`, bieżący kontekst. W podzie używa ServiceAccount.
+
+`task dev:cluster` uruchamia panel w trybie tylko do odczytu. Żeby zapisywać,
+ustaw przed startem `PANEL_READ_ONLY=false`
+(PowerShell: `$env:PANEL_READ_ONLY = 'false'`).
+
+## Zapis strefy
+
+- Panel podnosi numer seryjny SOA (`RRRRMMDDnn`), bo po nim CoreDNS poznaje,
+  że plik się zmienił. Kubelet dostarcza nowy ConfigMap do poda w ciągu około
+  minuty.
+- Pozostałe pola SOA, domyślny TTL i rekordy typów, których panel nie edytuje,
+  zostają bez zmian. Komentarze i `$GENERATE` w pliku strefy przepadają, panel
+  uprzedza o tym przed zapisem.
+- Gdy ktoś zmieni tę samą strefę w trakcie edycji, panel odmówi zapisu
+  i poprosi o wczytanie jej od nowa.
+- **Argo CD:** jeśli ConfigMap jest w repo GitOps z włączonym self-heal,
+  Argo CD cofnie zmiany z panelu. Opis potrzebnych ustawień dojdzie w fazie 7.
 
 ## Konfiguracja
 
@@ -61,5 +84,7 @@ własnymi wartościami: pula DHCP routera, adres węzła i pula MetalLB.
 ## Ograniczenia
 
 - Panel nie ma logowania. Powinien być dostępny tylko z sieci domowej.
+- Pliki stref z `$INCLUDE` nie są obsługiwane. Plik wspólny dla kilku stref jest
+  tylko do odczytu.
 - `import` pliku w Corefile nie jest obsługiwany. Import snippetów z tego
   samego pliku działa.

@@ -119,12 +119,10 @@
   gap: 6px;
   padding: 0 12px;
 }
-.fakeTag {
-  background: var(--new-soft);
-  color: var(--new-ink);
-}
-.readOnlyTag,
-.missingTag {
-  background: var(--warn-soft);
-  color: var(--warn-ink);
+.count {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--muted);
 }

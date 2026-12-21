@@ -20,9 +20,11 @@ interface Props {
   view: View;
   /** Zone shown in the records view. */
   zone: string | undefined;
+  /** Zones that are loaded; one that failed to load has no entry. */
+  zones: Map<string, { count: number; pending: boolean }>;
 }
 
-export function Sidebar({ config, view, zone }: Props) {
+export function Sidebar({ config, view, zone, zones }: Props) {
   const [theme, toggleTheme] = useTheme();
 
   return (
@@ -37,8 +39,8 @@ export function Sidebar({ config, view, zone }: Props) {
 
       {config && (config.fake || config.readOnly) && (
         <div className={styles.tags}>
-          {config.fake && <span className={`tag ${styles.fakeTag}`}>dane przykładowe</span>}
-          {config.readOnly && <span className={`tag ${styles.readOnlyTag}`}>tylko do odczytu</span>}
+          {config.fake && <span className="tag tag-new">dane przykładowe</span>}
+          {config.readOnly && <span className="tag tag-warn">tylko do odczytu</span>}
         </div>
       )}
 
@@ -69,7 +71,19 @@ export function Sidebar({ config, view, zone }: Props) {
               onClick={() => navigate('records', z.name)}
             >
               <span className="mono">{z.name}</span>
-              {z.missing && <span className={`tag ${styles.missingTag}`}>brak pliku</span>}
+              {z.missing ? (
+                <span className="tag tag-warn">brak pliku</span>
+              ) : (
+                <span className={styles.count}>
+                  {zones.get(z.name)?.pending && (
+                    <>
+                      <span className="sr">niezapisane zmiany</span>
+                      <span aria-hidden="true" className={styles.dot} style={{ background: 'var(--warn)' }} />
+                    </>
+                  )}
+                  {zones.get(z.name)?.count}
+                </span>
+              )}
             </button>
           ))}
           {config.zones.length === 0 && <p className={styles.note}>Brak stref w Corefile.</p>}

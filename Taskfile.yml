@@ -32,6 +32,20 @@ tasks:
     cmds:
       - go run ./cmd/coreui
 
+  dev:cluster:
+    desc: Like dev, but on the cluster from your kubeconfig, read-only
+    deps: [api:cluster, web:dev]
+
+  api:cluster:
+    desc: Run the Go backend on the cluster from your kubeconfig, read-only
+    env:
+      # Listens on this computer only, because the panel has no login. A
+      # PANEL_READ_ONLY already set in your shell wins over the value here.
+      PANEL_ADDR: '127.0.0.1:8090'
+      PANEL_READ_ONLY: 'true'
+    cmds:
+      - go run ./cmd/coreui
+
   web:dev:
     desc: Run the Vite dev server with hot reload
     dir: web

@@ -71,3 +71,132 @@ a:hover {
   outline: 2px solid var(--acc);
   outline-offset: 2px;
 }
+
+.btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.btn-primary {
+  background: var(--acc);
+  border-color: var(--acc);
+  color: var(--on-acc);
+}
+.btn-primary:hover {
+  background: var(--acc);
+  filter: brightness(0.9);
+}
+/* For bars that are dark in both themes. */
+.btn-on-dark {
+  background: transparent;
+  border-color: #5b6b78;
+  color: #ffffff;
+}
+.btn-on-dark:hover {
+  background: #22323f;
+}
+
+.iconbtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+.iconbtn:hover {
+  background: var(--ground);
+  color: var(--ink);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.hint {
+  font-weight: 400;
+  font-size: 13px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.hint .mono {
+  font-size: 12.5px;
+}
+.input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--input-line);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 400;
+  box-sizing: border-box;
+}
+.input.mono {
+  font-family: 'JetBrains Mono Variable', ui-monospace, monospace;
+  font-size: 13.5px;
+}
+
+.pill {
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.pill.mono {
+  font-family: 'JetBrains Mono Variable', ui-monospace, monospace;
+}
+.pill:hover {
+  border-color: var(--faint-2);
+}
+.pill[aria-pressed='true'] {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--surface);
+}
+
+.tag-new {
+  background: var(--new-soft);
+  color: var(--new-ink);
+}
+.tag-warn {
+  background: var(--warn-soft);
+  color: var(--warn-ink);
+}
+
+.error,
+.notice {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 6px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.error {
+  background: var(--err-soft);
+  color: var(--err-ink);
+}
+.notice {
+  background: var(--warn-soft);
+  color: var(--warn-ink);
+}
+
+.tablewrap {
+  overflow-x: auto;
+}

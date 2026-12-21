@@ -1,0 +1,233 @@
+.view {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+}
+.title {
+  margin: 0;
+  font-size: 30px;
+  line-height: 1.2;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+.title span {
+  color: var(--faint);
+}
+.subtitle {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.filters label {
+  flex: 1 1 260px;
+  max-width: 360px;
+}
+.pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.columns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  align-items: flex-start;
+}
+.tableCard {
+  flex: 999 1 520px;
+  min-width: 0;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.table {
+  width: 100%;
+  min-width: 640px;
+  border-collapse: collapse;
+}
+.table th {
+  padding: 10px 16px;
+  text-align: left;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  background: var(--soft);
+  white-space: nowrap;
+}
+.table td {
+  padding: 8px 16px;
+  height: 40px;
+  border-top: 1px solid var(--line-soft);
+}
+.table tbody tr:hover td {
+  background: var(--row-hover);
+}
+.nameCell {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.name b {
+  font-weight: 600;
+}
+.name span {
+  color: var(--faint);
+}
+.typeChip {
+  display: inline-block;
+  min-width: 52px;
+  box-sizing: border-box;
+  padding: 2px 8px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  text-align: center;
+  font-weight: 500;
+  background: var(--surface);
+}
+.valueCell {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.value {
+  overflow-wrap: anywhere;
+}
+.ttl {
+  color: var(--muted);
+  font-size: 14px;
+  white-space: nowrap;
+}
+.table .actions {
+  padding-right: 8px;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.empty {
+  padding: 32px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+.empty p {
+  margin: 0;
+}
+.preserved {
+  margin: 0;
+  padding: 12px 16px;
+  font-size: 13px;
+  color: var(--muted);
+  border-top: 1px solid var(--line-soft);
+}
+
+.form {
+  flex: 1 1 320px;
+  min-width: 0;
+  box-sizing: border-box;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.form p {
+  margin: 0;
+}
+.formHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.formHead h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+}
+.nameRow {
+  display: flex;
+}
+.nameRow input {
+  min-width: 0;
+  border-radius: 6px 0 0 6px;
+}
+.suffix {
+  display: flex;
+  align-items: center;
+  padding: 0 10px;
+  border: 1px solid var(--input-line);
+  border-left: 0;
+  border-radius: 0 6px 6px 0;
+  background: var(--soft);
+  color: var(--muted);
+  font-weight: 400;
+  white-space: nowrap;
+}
+.twoColumns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.formWarning {
+  padding: 10px 12px;
+  border-radius: 6px;
+  background: var(--warn-soft);
+  color: var(--warn-ink);
+  font-size: 14px;
+}
+
+.pending {
+  position: sticky;
+  bottom: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 16px 14px 20px;
+  background: var(--deep);
+  border: 1px solid var(--deep-line);
+  color: #ffffff;
+  border-radius: 8px;
+  box-shadow: 0 8px 24px var(--shadow);
+  font-size: 14px;
+}
+.pending > :first-child {
+  flex: 1 1 320px;
+}
+.pending p {
+  margin: 0;
+}
+/* The bar is dark in both themes, so its colors are fixed. */
+.pending .loss {
+  color: #f0a24a;
+}
