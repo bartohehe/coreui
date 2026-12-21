@@ -5,8 +5,9 @@ rekordy stref, Corefile, ścieżka zapytania, ruch na żywo i stan podów.
 
 Backend w Go, frontend w React, całość w jednej binarce.
 
-**Stan prac:** faza 2 z 7. Działa edycja rekordów z zapisem do ConfigMap,
-mapa adresów i połączenie z klastrem. Edytor Corefile dojdzie w fazie 3.
+**Stan prac:** faza 3 z 7. Działa edycja rekordów i Corefile z zapisem do
+ConfigMap, mapa adresów i restart wdrożenia. Ścieżka zapytania dojdzie
+w fazie 4.
 
 ## Uruchomienie lokalne
 
@@ -55,8 +56,25 @@ ustaw przed startem `PANEL_READ_ONLY=false`
   uprzedza o tym przed zapisem.
 - Gdy ktoś zmieni tę samą strefę w trakcie edycji, panel odmówi zapisu
   i poprosi o wczytanie jej od nowa.
-- **Argo CD:** jeśli ConfigMap jest w repo GitOps z włączonym self-heal,
-  Argo CD cofnie zmiany z panelu. Opis potrzebnych ustawień dojdzie w fazie 7.
+
+## Zapis Corefile
+
+- Panel czyta Corefile tym samym parserem co CoreDNS. Nie zapisze pliku
+  z błędem składni, nieznanym pluginem albo dwoma blokami dla tego samego
+  adresu. Argumentów pluginów nie sprawdza, bo zna je tylko CoreDNS.
+- Kolejność wykonania pochodzi z `plugin.cfg` CoreDNS 1.15.0
+  ([internal/corefile/plugin.cfg](internal/corefile/plugin.cfg)). Gdy w klastrze
+  działa inna wersja, panel o tym mówi.
+- Bez pluginu `reload` CoreDNS nie zauważy zmiany. Panel uprzedza o tym i ma
+  przycisk „Zrestartuj wdrożenie”, który działa jak `kubectl rollout restart`.
+
+## Argo CD
+
+Jeśli ConfigMap jest w repo GitOps, Argo CD cofnie zmiany z panelu przy
+następnej synchronizacji, a z self-heal od razu. Panel rozpoznaje to po
+adnotacjach i etykietach na ConfigMap i ostrzega. Nie widzi ustawień samej
+aplikacji, więc ostrzeżenie zostaje także wtedy, gdy ma ona `ignoreDifferences`.
+Opis potrzebnych ustawień dojdzie w fazie 7.
 
 ## Konfiguracja
 
@@ -86,5 +104,7 @@ własnymi wartościami: pula DHCP routera, adres węzła i pula MetalLB.
 - Panel nie ma logowania. Powinien być dostępny tylko z sieci domowej.
 - Pliki stref z `$INCLUDE` nie są obsługiwane. Plik wspólny dla kilku stref jest
   tylko do odczytu.
+- Panel nie tworzy plików stref. Gdy dodasz do Corefile nową strefę, jej plik
+  trzeba dopisać do ConfigMap poza panelem.
 - `import` pliku w Corefile nie jest obsługiwany. Import snippetów z tego
   samego pliku działa.

@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import type { Zone, ZoneRecord } from '../api/types';
 import { countChanges, sameRecords, toRows, type Row } from '../lib/rows';
+import { useUnloadWarning } from '../lib/useUnloadWarning';
 
 /** Unsaved changes to one zone. */
 interface Draft {
@@ -27,14 +28,7 @@ export interface ZoneEdits {
 export function useDrafts(): (zone: Zone) => ZoneEdits {
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
 
-  // Closing the tab would lose the changes, so let the browser ask first.
-  const dirty = Object.keys(drafts).length > 0;
-  useEffect(() => {
-    if (!dirty) return;
-    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
-    window.addEventListener('beforeunload', warn);
-    return () => window.removeEventListener('beforeunload', warn);
-  }, [dirty]);
+  useUnloadWarning(Object.keys(drafts).length > 0);
 
   return (zone) => {
     const draft = drafts[zone.name];

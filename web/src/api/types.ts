@@ -32,7 +32,10 @@ export interface PanelConfig {
   subnets: Subnet[];
   /** Entries of the hosts plugin. */
   hosts: { ip: string; names: string[] }[];
-  corefileError?: string;
+  /** Set when the zones could not be determined. */
+  corefileProblem: CorefileProblem | null;
+  /** null when nothing suggests that Argo CD manages the ConfigMap. */
+  argoCD: ArgoCD | null;
 }
 
 export interface Pod {
@@ -84,3 +87,46 @@ export type Problem =
   | 'cname_exists'
   | 'other_records'
   | 'duplicate';
+
+export interface ArgoCD {
+  /** "likely": the label could also come from Helm. */
+  certainty: 'certain' | 'likely';
+  application: string;
+}
+
+/** Something that keeps CoreDNS from loading the Corefile. */
+export interface CorefileProblem {
+  code: 'syntax' | 'unclosed' | 'extra_brace' | 'import' | 'empty' | 'unknown' | 'duplicate';
+  /** 0 when it concerns the whole file. */
+  line: number;
+  /** A plugin, an address, a file or the parser's message. */
+  detail: string;
+}
+
+export interface Step {
+  name: string;
+  args: string;
+  line: number;
+  /** False when the standard CoreDNS build has no such plugin. */
+  known: boolean;
+  /** Never decides what the answer is. */
+  supporting: boolean;
+  /** Runs before a plugin that is written above it. */
+  moved: boolean;
+}
+
+export interface CorefileAnalysis {
+  /** The CoreDNS version the plugin order comes from. */
+  pluginsVersion: string;
+  /** Empty when the text cannot be parsed. */
+  blocks: { label: string; line: number; zones: string[]; chain: Step[] }[];
+  problems: CorefileProblem[];
+  /** Whether the text has the reload plugin. */
+  reload: boolean;
+}
+
+export interface Corefile {
+  text: string;
+  resourceVersion: string;
+  analysis: CorefileAnalysis;
+}

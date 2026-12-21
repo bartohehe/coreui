@@ -1,12 +1,19 @@
-import { useState } from 'react';
-import { useConfig, useZones } from './api/client';
+import { useQuery } from '@tanstack/react-query';
+import { lazy, Suspense, useState } from 'react';
+import { corefileQuery, useConfig, useZones } from './api/client';
 import type { PanelConfig } from './api/types';
 import styles from './App.module.css';
+import { ArgoCDNotice } from './components/ArgoCDNotice';
 import { Sidebar } from './components/Sidebar';
 import { useToast } from './components/Toast';
-import { useRoute, type View } from './lib/route';
+import { useCorefileDraft } from './corefile/useCorefileDraft';
+import { corefileProblemText } from './lib/corefile';
+import { navigate, useRoute, type View } from './lib/route';
 import { RecordsView } from './records/RecordsView';
 import { useDrafts } from './records/useDrafts';
+
+// CodeMirror is larger than the rest of the panel, so it loads on demand.
+const CorefileView = lazy(() => import('./corefile/CorefileView'));
 
 export function App() {
   const route = useRoute();
@@ -14,6 +21,8 @@ export function App() {
   const zoneInfos = config.data?.zones ?? [];
   const zoneQueries = useZones(zoneInfos.map((z) => z.name));
   const editsOf = useDrafts();
+  const corefile = useQuery(corefileQuery);
+  const corefileEdits = useCorefileDraft(corefile.data);
   const [mapOpen, setMapOpen] = useState(true);
 
   const zones = zoneInfos.map((info, i) => {
@@ -53,6 +62,7 @@ export function App() {
     const { info, query, edits } = current;
     return (
       <>
+        <ArgoCDNotice config={config.data} />
         {query.isError && <LoadError message={query.error.message} onRetry={() => void query.refetch()} />}
         {query.data && edits && (
           <RecordsView
@@ -71,18 +81,46 @@ export function App() {
     );
   };
 
+  const content = () => {
+    if (!config.data) return null;
+    switch (route.view) {
+      case 'records':
+        return records();
+      case 'corefile':
+        return (
+          <>
+            {corefile.isError && (
+              <LoadError message={corefile.error.message} onRetry={() => void corefile.refetch()} />
+            )}
+            {corefile.data && (
+              <Suspense fallback={null}>
+                <CorefileView config={config.data} corefile={corefile.data} edits={corefileEdits} onToast={showToast} />
+              </Suspense>
+            )}
+          </>
+        );
+      default:
+        return <OtherView view={route.view} config={config.data} />;
+    }
+  };
+
   return (
     <div className={styles.app}>
-      <Sidebar config={config.data} view={route.view} zone={current?.info.name} zones={summaries} />
+      <Sidebar config={config.data} view={route.view} zone={current?.info.name} zones={summaries} corefileDirty={corefileEdits.dirty} />
       <main className={styles.main}>
         {config.isError && <LoadError message={config.error.message} onRetry={() => void config.refetch()} />}
-        {config.data?.corefileError && (
-          <p role="alert" className="error">
-            Nie udało się odczytać Corefile, więc lista stref jest pusta.{' '}
-            <span className="mono">{config.data.corefileError}</span>
-          </p>
+        {config.data?.corefileProblem && route.view !== 'corefile' && (
+          <div role="alert" className={`error ${styles.loadError}`}>
+            <p>
+              Nie udało się odczytać Corefile, więc lista stref jest pusta.{' '}
+              {corefileProblemText(config.data.corefileProblem)}
+            </p>
+            <button type="button" className="btn" onClick={() => navigate('corefile')}>
+              Otwórz Corefile
+            </button>
+          </div>
         )}
-        {config.data && (route.view === 'records' ? records() : <OtherView view={route.view} config={config.data} />)}
+        {content()}
         {toast}
       </main>
     </div>
@@ -100,24 +138,8 @@ function LoadError({ message, onRetry }: { message: string; onRetry: () => void 
   );
 }
 
-function OtherView({ view, config }: { view: Exclude<View, 'records'>; config: PanelConfig }) {
+function OtherView({ view, config }: { view: Exclude<View, 'records' | 'corefile'>; config: PanelConfig }) {
   switch (view) {
-    case 'corefile':
-      return (
-        <>
-          <header>
-            <h1 className={styles.title}>Corefile</h1>
-            <p className={styles.subtitle}>
-              ConfigMap{' '}
-              <span className="mono">
-                {config.namespace}/{config.configMap}
-              </span>
-              , klucz <span className="mono">Corefile</span>
-            </p>
-          </header>
-          <Upcoming phase={3} what="Edytor i kolejność wykonania pluginów" />
-        </>
-      );
     case 'trace':
       return (
         <>

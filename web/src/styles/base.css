@@ -200,3 +200,8 @@ a:hover {
 .tablewrap {
   overflow-x: auto;
 }
+
+.tag-err {
+  background: var(--err-soft);
+  color: var(--err-ink);
+}

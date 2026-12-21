@@ -1,5 +1,5 @@
 import type { QueryClient } from '@tanstack/react-query';
-import { ApiError, putZone, zoneQuery } from '../api/client';
+import { ApiError, corefileQuery, putZone, zoneQuery } from '../api/client';
 import type { Zone, ZoneRecord } from '../api/types';
 import { sameRecords } from '../lib/rows';
 
@@ -22,7 +22,8 @@ export async function saveZone(client: QueryClient, zone: Zone, records: ZoneRec
     saved = await putZone(zone.name, fresh.resourceVersion, records);
   }
   client.setQueryData(zoneQuery(zone.name).queryKey, saved);
-  // The other zones now have a new version as well.
+  // The other zones and the Corefile now have a new version as well.
+  void client.invalidateQueries({ queryKey: corefileQuery.queryKey });
   void client.invalidateQueries({ queryKey: ['zone'], predicate: (q) => q.queryKey[1] !== zone.name });
   return saved;
 }

@@ -1,10 +1,20 @@
 import { queryOptions, useQueries, useQuery } from '@tanstack/react-query';
-import type { PanelConfig, Problem, Status, Zone, ZoneRecord } from './types';
+import type {
+  Corefile,
+  CorefileAnalysis,
+  CorefileProblem,
+  PanelConfig,
+  Problem,
+  Status,
+  Zone,
+  ZoneRecord,
+} from './types';
 
 interface ErrorBody {
   code?: string;
   message?: string;
   record?: { index: number; problem: Problem };
+  corefile?: CorefileProblem;
 }
 
 /** An error the backend described, or a failed connection to it. */
@@ -14,6 +24,8 @@ export class ApiError extends Error {
     message: string,
     /** Set for code "invalid_record". */
     readonly record?: ErrorBody['record'],
+    /** Set for code "invalid_corefile". */
+    readonly corefile?: CorefileProblem,
   ) {
     super(message);
     this.name = 'ApiError';
@@ -35,6 +47,7 @@ async function request<T>(path: string, init: RequestInit): Promise<T> {
       body?.code ?? 'unknown',
       body?.message ?? `Panel zwrócił błąd HTTP ${res.status}.`,
       body?.record,
+      body?.corefile,
     );
   }
   return (await res.json()) as T;
@@ -69,9 +82,49 @@ export function useZones(names: string[]) {
 }
 
 export function putZone(name: string, resourceVersion: string, records: ZoneRecord[]): Promise<Zone> {
-  return request<Zone>(zonePath(name), {
-    method: 'PUT',
+  return send<Zone>('PUT', zonePath(name), { resourceVersion, records });
+}
+
+function send<T>(method: string, path: string, body: unknown, signal?: AbortSignal): Promise<T> {
+  return request<T>(path, {
+    method,
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ resourceVersion, records }),
+    body: JSON.stringify(body),
+    ...(signal && { signal }),
   });
+}
+
+/**
+ * The editor knows only \n. Without this, a file with Windows line endings
+ * would count as edited as soon as it is opened.
+ */
+const normalizeText = <T extends { text: string }>(c: T): T => ({ ...c, text: c.text.replace(/\r\n?/g, '\n') });
+
+export const corefileQuery = queryOptions({
+  queryKey: ['corefile'],
+  queryFn: async ({ signal }) => normalizeText(await request<Corefile>('/api/corefile', { signal })),
+});
+
+export interface SavedCorefile extends Corefile {
+  /** The running CoreDNS will not notice the change. */
+  restartNeeded: boolean;
+}
+
+export async function putCorefile(resourceVersion: string, text: string): Promise<SavedCorefile> {
+  return normalizeText(await send<SavedCorefile>('PUT', '/api/corefile', { resourceVersion, text }));
+}
+
+/** Checks a text that is not saved yet. */
+export const analysisQuery = (text: string) =>
+  queryOptions({
+    queryKey: ['corefile-analysis', text],
+    queryFn: ({ signal }) => send<CorefileAnalysis>('POST', '/api/corefile/analysis', { text }, signal),
+    // The same text always gives the same result. Every pause in typing adds
+    // an entry, so they are dropped soon.
+    staleTime: Infinity,
+    gcTime: 10_000,
+  });
+
+export function restartDeployment(): Promise<unknown> {
+  return send('POST', '/api/rollout-restart', {});
 }

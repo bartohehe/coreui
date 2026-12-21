@@ -22,9 +22,11 @@ interface Props {
   zone: string | undefined;
   /** Zones that are loaded; one that failed to load has no entry. */
   zones: Map<string, { count: number; pending: boolean }>;
+  /** The Corefile has unsaved changes. */
+  corefileDirty: boolean;
 }
 
-export function Sidebar({ config, view, zone, zones }: Props) {
+export function Sidebar({ config, view, zone, zones, corefileDirty }: Props) {
   const [theme, toggleTheme] = useTheme();
 
   return (
@@ -55,6 +57,7 @@ export function Sidebar({ config, view, zone, zones }: Props) {
           >
             {v.icon}
             {v.label}
+            {v.view === 'corefile' && corefileDirty && <UnsavedDot className={styles.navDot} />}
           </button>
         ))}
       </div>
@@ -75,12 +78,7 @@ export function Sidebar({ config, view, zone, zones }: Props) {
                 <span className="tag tag-warn">brak pliku</span>
               ) : (
                 <span className={styles.count}>
-                  {zones.get(z.name)?.pending && (
-                    <>
-                      <span className="sr">niezapisane zmiany</span>
-                      <span aria-hidden="true" className={styles.dot} style={{ background: 'var(--warn)' }} />
-                    </>
-                  )}
+                  {zones.get(z.name)?.pending && <UnsavedDot />}
                   {zones.get(z.name)?.count}
                 </span>
               )}
@@ -98,6 +96,15 @@ export function Sidebar({ config, view, zone, zones }: Props) {
         <PodSummary />
       </div>
     </nav>
+  );
+}
+
+function UnsavedDot({ className }: { className?: string | undefined }) {
+  return (
+    <span className={className}>
+      <span className="sr">niezapisane zmiany</span>
+      <span aria-hidden="true" className={styles.dot} style={{ display: 'block', background: 'var(--warn)' }} />
+    </span>
   );
 }
 
