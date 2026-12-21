@@ -177,3 +177,42 @@ func ZoneFiles(blocks []Block) []ZoneFile {
 	}
 	return out
 }
+
+// HostsSource is where one use of the hosts plugin takes its entries from.
+type HostsSource struct {
+	// Path of the hosts file, empty when the plugin names none.
+	Path string
+	// Inline are entries written in the plugin's block, in hosts format.
+	Inline string
+}
+
+// Key returns the ConfigMap key of the file, or "" without a file.
+func (h HostsSource) Key() string {
+	if h.Path == "" {
+		return ""
+	}
+	return path.Base(h.Path)
+}
+
+// HostsSources lists every use of the hosts plugin.
+func HostsSources(blocks []Block) []HostsSource {
+	var out []HostsSource
+	for _, b := range blocks {
+		for _, p := range b.Plugins {
+			if p.Name != "hosts" {
+				continue
+			}
+			var h HostsSource
+			if len(p.Args) > 0 {
+				h.Path = p.Args[0]
+			}
+			for _, o := range p.Options {
+				// Options such as ttl end up here as well. The hosts parser
+				// skips every line that does not start with an address.
+				h.Inline += o.Name + " " + strings.Join(o.Args, " ") + "\n"
+			}
+			out = append(out, h)
+		}
+	}
+	return out
+}

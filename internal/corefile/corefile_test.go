@@ -120,3 +120,17 @@ func TestZoneFileKey(t *testing.T) {
 		t.Errorf("Key() = %q", got)
 	}
 }
+
+func TestHostsSources(t *testing.T) {
+	blocks, err := Parse(".:53 {\n    hosts /etc/coredns/static.hosts {\n        ttl 60\n        192.168.1.5 a.test b.test\n        fallthrough\n    }\n}\nb.test {\n    hosts\n}\n")
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := HostsSources(blocks)
+	if len(got) != 2 || got[0].Key() != "static.hosts" || got[1].Key() != "" {
+		t.Fatalf("got %+v", got)
+	}
+	if !strings.Contains(got[0].Inline, "192.168.1.5 a.test b.test\n") {
+		t.Errorf("inline entries: %q", got[0].Inline)
+	}
+}

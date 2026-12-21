@@ -1,0 +1,73 @@
+{
+  "description": "Record validation cases shared by internal/zone (Go) and web/src/lib/validate.ts. Each case adds one record to 'existing'.",
+  "zone": "home.arpa",
+  "existing": [
+    { "name": "@", "type": "NS", "value": "ns1", "ttl": null },
+    { "name": "ns1", "type": "A", "value": "192.168.1.241", "ttl": null },
+    { "name": "router", "type": "A", "value": "192.168.1.1", "ttl": null },
+    { "name": "router", "type": "AAAA", "value": "fd00::1", "ttl": null },
+    { "name": "gw", "type": "CNAME", "value": "router", "ttl": null },
+    { "name": "info", "type": "TXT", "value": "\"Ala\"", "ttl": null }
+  ],
+  "cases": [
+    { "case": "A", "record": { "name": "nas", "type": "A", "value": "192.168.1.20", "ttl": null }, "problem": "" },
+    { "case": "A with TTL 0", "record": { "name": "nas", "type": "A", "value": "192.168.1.20", "ttl": 0 }, "problem": "" },
+    { "case": "second A for a name", "record": { "name": "router", "type": "A", "value": "192.168.1.2", "ttl": null }, "problem": "" },
+    { "case": "wildcard", "record": { "name": "*", "type": "A", "value": "192.168.1.240", "ttl": null }, "problem": "" },
+    { "case": "wildcard below a name", "record": { "name": "*.apps", "type": "A", "value": "192.168.1.240", "ttl": null }, "problem": "" },
+    { "case": "underscore name", "record": { "name": "_http._tcp", "type": "SRV", "value": "10 5 80 router", "ttl": null }, "problem": "" },
+    { "case": "apex A", "record": { "name": "@", "type": "A", "value": "192.168.1.240", "ttl": null }, "problem": "" },
+
+    { "case": "empty name", "record": { "name": "", "type": "A", "value": "192.168.1.20", "ttl": null }, "problem": "name" },
+    { "case": "space in name", "record": { "name": "my nas", "type": "A", "value": "192.168.1.20", "ttl": null }, "problem": "name" },
+    { "case": "leading hyphen", "record": { "name": "-nas", "type": "A", "value": "192.168.1.20", "ttl": null }, "problem": "name" },
+    { "case": "trailing dot", "record": { "name": "nas.", "type": "A", "value": "192.168.1.20", "ttl": null }, "problem": "name" },
+    { "case": "double dot", "record": { "name": "a..b", "type": "A", "value": "192.168.1.20", "ttl": null }, "problem": "name" },
+    { "case": "wildcard in the middle", "record": { "name": "a.*", "type": "A", "value": "192.168.1.20", "ttl": null }, "problem": "name" },
+    { "case": "64 character label", "record": { "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "type": "A", "value": "192.168.1.20", "ttl": null }, "problem": "name" },
+    { "case": "63 character label", "record": { "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "type": "A", "value": "192.168.1.20", "ttl": null }, "problem": "" },
+
+    { "case": "unsupported type", "record": { "name": "nas", "type": "CAA", "value": "0 issue \"x\"", "ttl": null }, "problem": "type" },
+    { "case": "TTL too large", "record": { "name": "nas", "type": "A", "value": "192.168.1.20", "ttl": 2147483648 }, "problem": "ttl" },
+
+    { "case": "empty value", "record": { "name": "nas", "type": "A", "value": "", "ttl": null }, "problem": "value" },
+    { "case": "octet over 255", "record": { "name": "nas", "type": "A", "value": "192.168.1.256", "ttl": null }, "problem": "value" },
+    { "case": "three octets", "record": { "name": "nas", "type": "A", "value": "192.168.1", "ttl": null }, "problem": "value" },
+    { "case": "leading zero", "record": { "name": "nas", "type": "A", "value": "192.168.1.020", "ttl": null }, "problem": "value" },
+    { "case": "IPv6 in A", "record": { "name": "nas", "type": "A", "value": "fd00::20", "ttl": null }, "problem": "value" },
+    { "case": "second record smuggled in", "record": { "name": "nas", "type": "A", "value": "192.168.1.20\nevil A 1.2.3.4", "ttl": null }, "problem": "value" },
+    { "case": "AAAA", "record": { "name": "nas", "type": "AAAA", "value": "fd00:20::40", "ttl": null }, "problem": "" },
+    { "case": "AAAA uppercase", "record": { "name": "nas", "type": "AAAA", "value": "FD00::40", "ttl": null }, "problem": "" },
+    { "case": "AAAA two gaps", "record": { "name": "nas", "type": "AAAA", "value": "fd00::20::40", "ttl": null }, "problem": "value" },
+    { "case": "AAAA with zone index", "record": { "name": "nas", "type": "AAAA", "value": "fe80::1%eth0", "ttl": null }, "problem": "value" },
+    { "case": "IPv4 in AAAA", "record": { "name": "nas", "type": "AAAA", "value": "192.168.1.20", "ttl": null }, "problem": "value" },
+
+    { "case": "CNAME", "record": { "name": "mymind", "type": "CNAME", "value": "router", "ttl": 300 }, "problem": "" },
+    { "case": "CNAME to an absolute name", "record": { "name": "blog", "type": "CNAME", "value": "example.com.", "ttl": null }, "problem": "" },
+    { "case": "CNAME to the apex", "record": { "name": "www", "type": "CNAME", "value": "@", "ttl": null }, "problem": "" },
+    { "case": "CNAME with two words", "record": { "name": "www", "type": "CNAME", "value": "a b", "ttl": null }, "problem": "value" },
+    { "case": "CNAME on the apex", "record": { "name": "@", "type": "CNAME", "value": "router", "ttl": null }, "problem": "cname_apex" },
+    { "case": "CNAME next to A", "record": { "name": "router", "type": "CNAME", "value": "ns1", "ttl": null }, "problem": "other_records" },
+    { "case": "A next to CNAME", "record": { "name": "gw", "type": "A", "value": "192.168.1.1", "ttl": null }, "problem": "cname_exists" },
+    { "case": "second CNAME", "record": { "name": "gw", "type": "CNAME", "value": "ns1", "ttl": null }, "problem": "other_records" },
+
+    { "case": "duplicate A", "record": { "name": "router", "type": "A", "value": "192.168.1.1", "ttl": null }, "problem": "duplicate" },
+    { "case": "duplicate A with another TTL", "record": { "name": "router", "type": "A", "value": "192.168.1.1", "ttl": 60 }, "problem": "duplicate" },
+    { "case": "duplicate AAAA written differently", "record": { "name": "router", "type": "AAAA", "value": "FD00:0:0::1", "ttl": null }, "problem": "duplicate" },
+    { "case": "duplicate NS written absolutely", "record": { "name": "@", "type": "NS", "value": "ns1.home.arpa.", "ttl": null }, "problem": "duplicate" },
+    { "case": "duplicate TXT", "record": { "name": "info", "type": "TXT", "value": "\"Ala\"", "ttl": null }, "problem": "duplicate" },
+    { "case": "TXT differing in case", "record": { "name": "info", "type": "TXT", "value": "\"ala\"", "ttl": null }, "problem": "" },
+
+    { "case": "TXT with spaces", "record": { "name": "@", "type": "TXT", "value": "\"v=spf1 -all; ok\"", "ttl": null }, "problem": "" },
+    { "case": "TXT with two strings", "record": { "name": "@", "type": "TXT", "value": "\"a\" \"b\"", "ttl": null }, "problem": "" },
+    { "case": "TXT with escaped quote", "record": { "name": "@", "type": "TXT", "value": "\"a \\\" b\"", "ttl": null }, "problem": "" },
+    { "case": "TXT without quotes", "record": { "name": "@", "type": "TXT", "value": "v=spf1 -all", "ttl": null }, "problem": "value" },
+    { "case": "TXT with an open quote", "record": { "name": "@", "type": "TXT", "value": "\"a", "ttl": null }, "problem": "value" },
+
+    { "case": "MX", "record": { "name": "@", "type": "MX", "value": "10 router", "ttl": null }, "problem": "" },
+    { "case": "MX without priority", "record": { "name": "@", "type": "MX", "value": "router", "ttl": null }, "problem": "value" },
+    { "case": "MX priority too large", "record": { "name": "@", "type": "MX", "value": "65536 router", "ttl": null }, "problem": "value" },
+    { "case": "SRV without target", "record": { "name": "_a._tcp", "type": "SRV", "value": "10 5 80", "ttl": null }, "problem": "value" },
+    { "case": "SRV port too large", "record": { "name": "_a._tcp", "type": "SRV", "value": "10 5 70000 router", "ttl": null }, "problem": "value" }
+  ]
+}
