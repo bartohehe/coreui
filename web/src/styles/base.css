@@ -1,0 +1,73 @@
+/* Global rules and the shared controls from the design reference. Styles of
+   a single component live next to it in a CSS Module. */
+
+body {
+  margin: 0;
+  background: var(--ground);
+  color: var(--ink);
+  font-family: 'Hanken Grotesk Variable', system-ui, sans-serif;
+  font-size: 15px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: var(--acc);
+}
+a:hover {
+  color: var(--ink);
+}
+
+/* Only for DNS data: names, values, Corefile, log. */
+.mono {
+  font-family: 'JetBrains Mono Variable', ui-monospace, monospace;
+  font-size: 13.5px;
+  letter-spacing: -0.01em;
+}
+
+/* Visible to screen readers only. */
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 6px;
+  border: 1px solid var(--input-line);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  font-size: 14px;
+  cursor: pointer;
+  white-space: nowrap;
+  box-sizing: border-box;
+}
+.btn:hover {
+  background: var(--btn-hover);
+}
+
+.tag {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 20px;
+  white-space: nowrap;
+}
+
+:is(button, input, select, textarea, a):focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: 2px;
+}

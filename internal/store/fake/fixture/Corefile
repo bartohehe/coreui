@@ -1,0 +1,36 @@
+home.arpa:53 {
+    metadata
+    errors
+    log . "{common} {/forward/upstream}"
+    prometheus :9153
+    cache 300
+    hosts /etc/coredns/static.hosts {
+        fallthrough
+    }
+    file /etc/coredns/db.home.arpa {
+        reload 30s
+    }
+}
+
+k8s.home.arpa:53 {
+    metadata
+    errors
+    log . "{common} {/forward/upstream}"
+    prometheus :9153
+    file /etc/coredns/db.k8s.home.arpa {
+        reload 30s
+    }
+}
+
+.:53 {
+    metadata
+    errors
+    health :8080
+    ready :8181
+    log . "{common} {/forward/upstream}"
+    prometheus :9153
+    cache 60
+    forward . 192.168.1.1
+    loop
+    reload
+}

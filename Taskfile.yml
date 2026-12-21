@@ -1,0 +1,121 @@
+# Task runner: https://taskfile.dev
+#
+# Task runs commands through its own built-in shell, so the same file works
+# from PowerShell, cmd, bash and zsh. Install it with
+#   winget install Task.Task      (Windows)
+#   brew install go-task          (macOS)
+version: '3'
+
+vars:
+  BIN: bin/coreui{{exeExt}}
+  VERSION:
+    sh: git describe --tags --always --dirty
+
+tasks:
+  default:
+    desc: List available tasks
+    silent: true
+    cmds:
+      - task --list
+
+  # --- Development ----------------------------------------------------------
+
+  dev:
+    desc: Backend with sample data (:8090) and Vite (:5190); open http://localhost:5190
+    deps: [api:fake, web:dev] # deps run in parallel; Ctrl+C stops both
+
+  api:fake:
+    desc: Run the Go backend on in-memory sample data, without a cluster
+    env:
+      PANEL_FAKE: '1'
+      PANEL_ADDR: ':8090'
+    cmds:
+      - go run ./cmd/coreui
+
+  web:dev:
+    desc: Run the Vite dev server with hot reload
+    dir: web
+    deps: [web:install]
+    cmds:
+      - npm run dev
+
+  # --- Build ----------------------------------------------------------------
+
+  build:
+    desc: Build the single binary with the frontend embedded (bin/coreui)
+    deps: [web:build]
+    cmds:
+      - go build -trimpath -ldflags "-s -w -X main.version={{.VERSION}}" -o {{.BIN}} ./cmd/coreui
+
+  run:fake:
+    desc: Build the single binary and run it on sample data; open http://localhost:8090
+    deps: [build]
+    env:
+      PANEL_FAKE: '1'
+      PANEL_ADDR: ':8090'
+    cmds:
+      - '{{.BIN}}'
+
+  web:install:
+    desc: Install frontend dependencies from the lock file
+    dir: web
+    run: once
+    sources: [package.json, package-lock.json]
+    generates: [node_modules/.package-lock.json]
+    cmds:
+      - npm ci
+
+  web:build:
+    desc: Build the frontend into web/dist
+    dir: web
+    deps: [web:install]
+    sources:
+      - index.html
+      - package-lock.json
+      - tsconfig.json
+      - vite.config.ts
+      - public/**/*
+      - src/**/*
+    generates: [dist/index.html]
+    cmds:
+      - npm run build
+
+  # --- Quality --------------------------------------------------------------
+
+  check:
+    desc: Everything CI runs, locally
+    deps: [lint, test]
+
+  test:
+    desc: Run Go and frontend tests
+    deps: [go:test, web:test]
+
+  lint:
+    desc: Run go vet, staticcheck, tsc and ESLint
+    deps: [go:lint, web:lint]
+
+  go:test:
+    desc: Run Go tests
+    cmds:
+      - go test ./...
+
+  go:lint:
+    desc: Run go vet and staticcheck (its version is pinned in go.mod)
+    cmds:
+      - go vet ./...
+      - go tool staticcheck ./...
+
+  web:test:
+    desc: Run Vitest
+    dir: web
+    deps: [web:install]
+    cmds:
+      - npm test
+
+  web:lint:
+    desc: Run the TypeScript type check and ESLint
+    dir: web
+    deps: [web:install]
+    cmds:
+      - npm run typecheck
+      - npm run lint

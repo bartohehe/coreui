@@ -1,0 +1,23 @@
+# Konfiguracja panelu. Skopiuj do config.yaml albo wskaż przez PANEL_CONFIG.
+# Zmienne środowiskowe PANEL_* mają pierwszeństwo, lista jest w README.
+
+cluster: m920q                   # nazwa klastra, tylko do wyświetlania
+namespace: lan-dns               # przestrzeń nazw, w której działa CoreDNS
+configMap: coredns-lan
+deployment: coredns-lan
+service: coredns-lan             # tu trafiają prawdziwe zapytania testowe
+# dnsAddress: 192.168.1.241:53   # odkomentuj, gdy uruchamiasz panel poza klastrem
+readOnly: false
+# upstream: router               # etykieta w pasie; domyślnie adres z pluginu forward
+
+subnets:
+  - name: LAN
+    cidr: 192.168.1.0/24
+    dhcp: 192.168.1.100-192.168.1.199                       # DO UZUPEŁNIENIA: pula z routera Orange
+    reserved:
+      - { ip: 192.168.1.1, label: router Orange }
+      - { ip: 192.168.1.38, label: m920q }                  # DO POTWIERDZENIA: adres węzła
+      - { ip: 192.168.1.240, label: Traefik }
+      - { ip: 192.168.1.241, label: CoreDNS }
+      # Pulę MetalLB można wpisać jako zakres:
+      # - { ip: 192.168.1.242-192.168.1.250, label: pula MetalLB }   # DO UZUPEŁNIENIA

@@ -1,14 +1,14 @@
-# Specyfikacja i makieta zostają tylko lokalnie
+# Specification and mockup stay local
 PROMPT.md
 /design/
 
-# Wynik budowania
+# Build output
 /bin/
 .task/
 web/dist/*
 !web/dist/.gitkeep
 
-# Lokalna konfiguracja
+# Local configuration
 /config.yaml
 .env
 
@@ -20,12 +20,12 @@ node_modules/
 web/test-results/
 web/playwright-report/
 
-# Edytory i system
+# Editors and OS
 .vscode/*
 !.vscode/extensions.json
 .idea/
 .DS_Store
 Thumbs.db
 
-# Lokalne ustawienia Claude
+# Local Claude settings
 .claude/settings.local.json

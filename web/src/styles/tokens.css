@@ -1,0 +1,85 @@
+/* Color tokens of both themes, copied 1:1 from the design reference. */
+
+.theme-light {
+  color-scheme: light;
+  --ground: #E8ECEF;
+  --main: #F3F5F7;
+  --surface: #FFFFFF;
+  --soft: #F3F5F7;
+  --line: #CBD3DA;
+  --line-soft: #E1E6EA;
+  --input-line: #B9C3CC;
+  --ink: #14212B;
+  --ink-2: #33414D;
+  --muted: #55626E;
+  --faint: #687480;
+  --faint-2: #8995A0;
+  --hover-nav: #DCE2E7;
+  --zone-cur: #D3DEE3;
+  --btn-hover: #F1F4F6;
+  --row-hover: #F6F8F9;
+  --code-bg: #FBFCFC;
+  --track: #EEF1F4;
+  --hatch: #D3DAE0;
+  --rail-off: #C3CCD4;
+  --skip-line: #AEB8C1;
+  --dash: #9AA6B1;
+  --err: #B42318;
+  --err-ink: #9B1C14;
+  --err-soft: #FDE7E5;
+  --warn: #B35C00;
+  --warn-ink: #8F4A00;
+  --warn-soft: #FBEBDD;
+  --ok: #1E7F4F;
+  --ok-ink: #1E6B45;
+  --new-soft: #E1F0F1;
+  --new-ink: #0A5560;
+  --deep: #14212B;
+  --deep-line: #14212B;
+  --on-acc: #FFFFFF;
+  --glow: 0px;
+  --shadow: rgba(20,33,43,0.22);
+  --acc: #0E6E7A;
+}
+
+.theme-dark {
+  color-scheme: dark;
+  --ground: #0E1820;
+  --main: #121E27;
+  --surface: #182631;
+  --soft: #1F2F3B;
+  --line: #2E4251;
+  --line-soft: #24363F;
+  --input-line: #3D5466;
+  --ink: #E4ECF1;
+  --ink-2: #C4D1DA;
+  --muted: #A9B8C3;
+  --faint: #8EA0AD;
+  --faint-2: #6E8393;
+  --hover-nav: #18262F;
+  --zone-cur: #1F3443;
+  --btn-hover: #22333F;
+  --row-hover: #1D2C37;
+  --code-bg: #111D26;
+  --track: #22333F;
+  --hatch: #33495A;
+  --rail-off: #34495A;
+  --skip-line: #4A6070;
+  --dash: #4F6576;
+  --err: #FF8A7D;
+  --err-ink: #FFB4AA;
+  --err-soft: #3B1D1F;
+  --warn: #F0A24A;
+  --warn-ink: #F5BC7A;
+  --warn-soft: #3A2915;
+  --ok: #3CCB7F;
+  --ok-ink: #6FDBA0;
+  --new-soft: #12393E;
+  --new-ink: #8FE3E9;
+  --deep: #09131A;
+  --deep-line: #22343F;
+  --on-acc: #09131A;
+  --glow: 9px;
+  --shadow: rgba(0,0,0,0.5);
+  --acc: #4FC3CC;
+}

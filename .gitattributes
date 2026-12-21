@@ -1,5 +1,5 @@
-# LF w repo i w katalogu roboczym, żeby gofmt i narzędzia frontendu
-# działały tak samo na Windows, macOS i Linuksie.
+# LF in the repository and in working copies, so gofmt and the frontend
+# tooling agree on Windows, macOS and Linux.
 * text=auto eol=lf
 
 *.woff2 binary

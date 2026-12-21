@@ -1,0 +1,9 @@
+$ORIGIN k8s.home.arpa.
+$TTL 60
+
+@ IN SOA ns1.k8s.home.arpa. hostmaster.k8s.home.arpa. 2026111401 3600 600 604800 60
+@ IN NS ns1.k8s.home.arpa.
+
+ns1 IN A 192.168.1.241
+api IN A 192.168.1.38
+*   IN A 192.168.1.240

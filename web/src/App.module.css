@@ -1,0 +1,73 @@
+.app {
+  min-height: 100vh;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+}
+
+.main {
+  flex: 999 1 560px;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 28px 32px 40px;
+  background: var(--main);
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.title,
+.zoneTitle {
+  margin: 0;
+  font-size: 30px;
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+.zoneTitle {
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+.zoneTitle span {
+  color: var(--faint);
+}
+.subtitle {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.panel {
+  padding: 32px 20px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.panel p {
+  margin: 0;
+}
+
+.alert {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 6px;
+  background: var(--err-soft);
+  color: var(--err-ink);
+  font-size: 14px;
+}
+.alert p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* The design reference has no phone layout: 32px at the sides of a 375px
+   screen leaves too little room. */
+@media (max-width: 600px) {
+  .main {
+    padding: 20px 16px 32px;
+  }
+}

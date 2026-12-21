@@ -1,0 +1,59 @@
+package fake
+
+import (
+	"testing"
+	"time"
+
+	"github.com/bartohehe/coreui/internal/config"
+	"github.com/bartohehe/coreui/internal/corefile"
+	"github.com/bartohehe/coreui/internal/store"
+)
+
+// Every file the fixture's Corefile refers to has to be in the fixture.
+func TestFixtureIsConsistent(t *testing.T) {
+	s, err := New(time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	cm, err := s.ConfigMap(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	blocks, err := corefile.Parse(cm.Data[store.CorefileKey])
+	if err != nil {
+		t.Fatal(err)
+	}
+	zones := corefile.ZoneFiles(blocks)
+	if len(zones) != 2 {
+		t.Errorf("got %d zones, want 2: %+v", len(zones), zones)
+	}
+	for _, z := range zones {
+		if cm.Data[z.Key()] == "" {
+			t.Errorf("zone %s: key %s is missing", z.Zone, z.Key())
+		}
+	}
+	if cm.Data["static.hosts"] == "" {
+		t.Error("static.hosts is missing")
+	}
+}
+
+func TestApplyDefaultsIsValid(t *testing.T) {
+	cfg := config.Default()
+	ApplyDefaults(&cfg)
+	if err := cfg.Validate(); err != nil {
+		t.Error(err)
+	}
+}
+
+func TestConfigMapReturnsACopy(t *testing.T) {
+	s, err := New(time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	first, _ := s.ConfigMap(t.Context())
+	first.Data[store.CorefileKey] = "changed"
+	second, _ := s.ConfigMap(t.Context())
+	if second.Data[store.CorefileKey] == "changed" {
+		t.Error("changing a returned ConfigMap must not change the store")
+	}
+}
