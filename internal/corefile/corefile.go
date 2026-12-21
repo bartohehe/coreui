@@ -4,7 +4,6 @@ package corefile
 
 import (
 	"cmp"
-	"fmt"
 	"path"
 	"regexp"
 	"slices"
@@ -19,6 +18,8 @@ const filename = "Corefile"
 type Block struct {
 	// Keys are the addresses as written, for example "home.arpa:53".
 	Keys []string
+	// Line of the first address.
+	Line int
 	// Plugins are in the order they appear in the file, which is not the
 	// order CoreDNS runs them in.
 	Plugins []Plugin
@@ -51,16 +52,29 @@ type ZoneFile struct {
 // of the path.
 func (z ZoneFile) Key() string { return path.Base(z.Path) }
 
-// Parse parses a Corefile.
+// Parse parses a Corefile. Errors are of type *Problem.
 func Parse(text string) ([]Block, error) {
+	blocks, err := parse(text)
+	if err != nil {
+		// Not "return blocks, err": a nil *Problem stored in an error
+		// interface would no longer compare equal to nil.
+		return nil, err
+	}
+	return blocks, nil
+}
+
+func parse(text string) ([]Block, *Problem) {
+	if err := checkBraces(text); err != nil {
+		return nil, err
+	}
 	if err := rejectFileImports(text); err != nil {
 		return nil, err
 	}
-	// nil: accept any plugin name here. Unknown names are reported
-	// separately, so the rest of the file can still be shown.
-	parsed, err := caddyfile.Parse(filename, strings.NewReader(text), nil)
+	// nil: accept any plugin name here. Check reports unknown ones, so the
+	// rest of the file can still be shown.
+	parsed, err := caddyfile.Parse(filename, strings.NewReader(hideEnv.Replace(text)), nil)
 	if err != nil {
-		return nil, err
+		return nil, syntaxProblem(err)
 	}
 
 	blocks := make([]Block, 0, len(parsed))
@@ -68,16 +82,52 @@ func Parse(text string) ([]Block, error) {
 		if len(sb.Keys) == 0 {
 			continue // a snippet definition, not a server
 		}
-		b := Block{Keys: sb.Keys}
+		b := Block{}
+		for _, k := range sb.Keys {
+			b.Keys = append(b.Keys, showEnv.Replace(k))
+		}
 		// The parser groups tokens in a map by plugin name, which loses the
 		// order. Line numbers restore it.
 		for name, tokens := range sb.Tokens {
-			b.Plugins = append(b.Plugins, plugins(name, tokens)...)
+			for i := range tokens {
+				tokens[i].Text = showEnv.Replace(tokens[i].Text)
+			}
+			b.Plugins = append(b.Plugins, plugins(showEnv.Replace(name), tokens)...)
 		}
 		slices.SortStableFunc(b.Plugins, func(a, b Plugin) int { return cmp.Compare(a.Line, b.Line) })
 		blocks = append(blocks, b)
 	}
+	setLines(blocks, text)
 	return blocks, nil
+}
+
+// The parser replaces {$NAME} and {%NAME%} with environment variables. In
+// the panel those are the wrong ones, because CoreDNS runs in another pod.
+// Swapping the opening characters for a marker keeps the references as they
+// are written.
+var (
+	hideEnv = strings.NewReplacer("{$", "\x01$", "{%", "\x01%")
+	showEnv = strings.NewReplacer("\x01$", "{$", "\x01%", "{%")
+)
+
+// setLines finds the line of each block, which the parser does not report.
+// Server blocks start outside all braces, in the same order as in blocks.
+func setLines(blocks []Block, text string) {
+	depth := 0
+	d := caddyfile.NewDispenser(filename, strings.NewReader(text))
+	for i := 0; i < len(blocks) && d.Next(); {
+		switch d.Val() {
+		case "{":
+			depth++
+		case "}":
+			depth--
+		default:
+			if depth == 0 && strings.TrimSuffix(d.Val(), ",") == blocks[i].Keys[0] {
+				blocks[i].Line = d.Line()
+				i++
+			}
+		}
+	}
 }
 
 // plugins splits the tokens of one plugin name into its uses. A plugin such
@@ -105,7 +155,7 @@ func plugins(name string, tokens []caddyfile.Token) []Plugin {
 // Snippet names must be plain words. Without that rule, a line such as
 // "log (/etc/passwd)" would look like a definition of a snippet named
 // "/etc/passwd" and let the import through.
-func rejectFileImports(text string) error {
+func rejectFileImports(text string) *Problem {
 	snippets := map[string]bool{}
 	d := caddyfile.NewDispenser(filename, strings.NewReader(text))
 	for d.Next() {
@@ -117,7 +167,7 @@ func rejectFileImports(text string) error {
 		}
 		line := d.Line()
 		if d.NextArg() && !snippets[d.Val()] {
-			return fmt.Errorf("%s:%d: import %s: importing files is not supported by the panel", filename, line, d.Val())
+			return &Problem{ProblemImport, line, d.Val()}
 		}
 	}
 	return nil

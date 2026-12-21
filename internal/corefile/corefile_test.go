@@ -23,6 +23,7 @@ home.arpa:53 {
 	}
 	want := []Block{{
 		Keys: []string{"home.arpa:53"},
+		Line: 2,
 		Plugins: []Plugin{
 			{Name: "log", Line: 3},
 			{Name: "errors", Line: 4},
@@ -50,7 +51,7 @@ func TestParseImports(t *testing.T) {
 	})
 	t.Run("file", func(t *testing.T) {
 		_, err := Parse(".:53 {\n    errors\n    import /etc/passwd\n}\n")
-		if err == nil || !strings.Contains(err.Error(), "Corefile:3") {
+		if err == nil || !strings.Contains(err.Error(), "line 3: import") {
 			t.Errorf("want an error naming line 3, got %v", err)
 		}
 	})
@@ -62,7 +63,7 @@ func TestParseImportCannotBeDisguisedAsSnippet(t *testing.T) {
 		".:53 {\n    import {$HOME}\n}\n",
 		"import /etc/passwd\n",
 	} {
-		if _, err := Parse(text); err == nil || !strings.Contains(err.Error(), "not supported") {
+		if _, err := Parse(text); err == nil || !strings.Contains(err.Error(), "import: ") {
 			t.Errorf("Parse(%q) = %v, want the import to be refused", text, err)
 		}
 	}
@@ -132,5 +133,16 @@ func TestHostsSources(t *testing.T) {
 	}
 	if !strings.Contains(got[0].Inline, "192.168.1.5 a.test b.test\n") {
 		t.Errorf("inline entries: %q", got[0].Inline)
+	}
+}
+
+func TestEnvironmentIsNotExpanded(t *testing.T) {
+	t.Setenv("UPSTREAM", "wrong")
+	blocks, err := Parse("{$ZONE}:53 {\n    forward . {$UPSTREAM} {%OTHER%}\n}\n")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := strings.Join(blocks[0].Plugins[0].Args, " "); got != ". {$UPSTREAM} {%OTHER%}" || blocks[0].Keys[0] != "{$ZONE}:53" {
+		t.Errorf("keys %q, args %q", blocks[0].Keys, got)
 	}
 }
