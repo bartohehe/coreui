@@ -130,3 +130,90 @@ export interface Corefile {
   resourceVersion: string;
   analysis: CorefileAnalysis;
 }
+
+export type StepState = 'pass' | 'answer' | 'error' | 'unsure' | 'skip';
+
+export interface TraceStep {
+  plugin: string;
+  args: string;
+  line: number;
+  state: StepState;
+  /** Code that lib/trace.ts turns into a sentence. */
+  reason: string;
+  value?: string;
+}
+
+export type PredictionKind =
+  | 'answer'
+  | 'cname'
+  | 'nodata'
+  | 'nxdomain'
+  | 'referral'
+  | 'forward'
+  | 'servfail'
+  | 'refused'
+  | 'unknown';
+
+export interface Prediction {
+  /** Plugin that writes the response; "" when none does. */
+  by: string;
+  kind: PredictionKind;
+  /** "" when another server decides. */
+  rcode: string;
+  authoritative: boolean;
+  certain: boolean;
+  answer: string[];
+  authority: string[];
+  additional: string[];
+  /** The answer goes on with records of another server. */
+  partial: boolean;
+  target?: string;
+  /** Longest time the cache keeps the response, 0 without cache. */
+  cache: number;
+  /** TTL of a fresh response after the cache capped it, 0 when unknown. */
+  freshTtl: number;
+  /** Missing record that "Dodaj rekord" would add. */
+  zone?: string;
+  rel?: string;
+}
+
+export interface Analysis {
+  name: string;
+  type: string;
+  block: { label: string; zone: string; line: number } | null;
+  steps: TraceStep[];
+  prediction: Prediction;
+}
+
+export interface DNSResponse {
+  server: string;
+  rcode: string;
+  flags: string[];
+  answer: string[];
+  authority: string[];
+  additional: string[];
+  milliseconds: number;
+  tcp: boolean;
+}
+
+export interface Comparison {
+  same: boolean;
+  rcode: { predicted: string; actual: string } | null;
+  authoritative: { predicted: string; actual: string } | null;
+  missing: string[];
+  extra: string[];
+  cache: 'none' | 'hit' | 'miss' | 'unknown';
+  /** Seconds the cache has held the response, for "hit". */
+  age: number;
+}
+
+export interface TraceResult {
+  /** null when the saved Corefile is broken; corefile says why. */
+  analysis: Analysis | null;
+  corefile?: CorefileProblem;
+  /** null when CoreDNS could not be asked; queryError says why. */
+  response: DNSResponse | null;
+  queryError?: 'no_server' | 'timeout' | 'unreachable';
+  server: string;
+  comparison: Comparison | null;
+}

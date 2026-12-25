@@ -5,9 +5,9 @@ rekordy stref, Corefile, ścieżka zapytania, ruch na żywo i stan podów.
 
 Backend w Go, frontend w React, całość w jednej binarce.
 
-**Stan prac:** faza 3 z 7. Działa edycja rekordów i Corefile z zapisem do
-ConfigMap, mapa adresów i restart wdrożenia. Ścieżka zapytania dojdzie
-w fazie 4.
+**Stan prac:** faza 4 z 7. Działa edycja rekordów i Corefile z zapisem do
+ConfigMap, mapa adresów, restart wdrożenia i ścieżka zapytania. Ruch na żywo
+dojdzie w fazie 5.
 
 ## Uruchomienie lokalne
 
@@ -67,6 +67,32 @@ ustaw przed startem `PANEL_READ_ONLY=false`
   działa inna wersja, panel o tym mówi.
 - Bez pluginu `reload` CoreDNS nie zauważy zmiany. Panel uprzedza o tym i ma
   przycisk „Zrestartuj wdrożenie”, który działa jak `kubectl rollout restart`.
+
+## Ścieżka zapytania
+
+Widok pokazuje dwie rzeczy obok siebie:
+
+- **Przewidywanie.** Panel wybiera blok tak jak CoreDNS (najdłuższa pasująca
+  strefa na porcie 53) i przechodzi łańcuch pluginów na zapisanym Corefile,
+  strefach i pliku hosts. Rozumie `hosts`, `file` (wildcardy, delegacje, CNAME
+  także do innej strefy), `cache` i `forward`. Przy pluginach, których nie
+  przewiduje, np. `rewrite`, mówi, że wynik jest niepewny.
+- **Prawdziwą odpowiedź** od CoreDNS, w układzie jak w `dig`. Różnice w kodzie
+  odpowiedzi, fladze `aa` i rekordach są wypisane. Odpowiedź z cache panel
+  rozpoznaje po TTL niższym niż w świeżej odpowiedzi.
+
+Zapytanie idzie do `dnsAddress`, a bez niego do Service
+`<service>.<namespace>.svc:53`, który działa tylko z klastra. Z komputera ustaw
+np. `PANEL_DNS_ADDRESS=192.168.1.241:53`. Na danych przykładowych bez tego
+adresu widać samo przewidywanie.
+
+`task test:coredns` uruchamia CoreDNS 1.15.0 w Dockerze na danych
+przykładowych i sprawdza, że przewidywanie zgadza się z jego odpowiedziami.
+Bez Dockera wystarczy binarka CoreDNS:
+
+```powershell
+$env:COREDNS_BIN = 'C:\sciezka\do\coredns.exe'; go test -run CoreDNS ./internal/trace/
+```
 
 ## Argo CD
 

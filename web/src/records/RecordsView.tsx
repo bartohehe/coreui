@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { ApiError, zoneQuery } from '../api/client';
 import type { PanelConfig, RecordType, Zone, ZoneInfo, ZoneRecord } from '../api/types';
 import { PlusIcon } from '../components/icons';
@@ -23,6 +23,9 @@ interface Props {
   mapOpen: boolean;
   onToggleMap: () => void;
   onToast: (text: string) => void;
+  /** Opens the form for a new record, e.g. from the trace view. */
+  preset?: Partial<ZoneRecord> | undefined;
+  onPresetUsed?: () => void;
 }
 
 /** What the form is open for. The key gives every opening a fresh form. */
@@ -36,16 +39,25 @@ const BASE_TYPES: RecordType[] = ['A', 'AAAA', 'CNAME', 'NS', 'TXT'];
 
 /** The parent gives this component the zone name as key, so search, filter
  *  and form start fresh in every zone. */
-export function RecordsView({ config, info, zone, edits, addresses, mapOpen, onToggleMap, onToast }: Props) {
+export function RecordsView(props: Props) {
+  const { config, info, zone, edits, addresses, mapOpen, onToggleMap, onToast, preset, onPresetUsed } = props;
   const client = useQueryClient();
+  const { rows, saved, pending, stale } = edits;
+  const editable = !config.readOnly && !zone.shared;
+
   const [search, setSearch] = useState('');
   const [typeFilter, setTypeFilter] = useState<RecordType | null>(null);
-  const [form, setForm] = useState<FormState | null>(null);
+  const [form, setForm] = useState<FormState | null>(() =>
+    preset && editable ? { key: 1, row: null, preset } : null,
+  );
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
-  const { rows, saved, pending, stale } = edits;
-  const editable = !config.readOnly && !zone.shared;
+  // The preset is used once; going back to the zone later opens no form.
+  const presetUsed = useEffectEvent(() => onPresetUsed?.());
+  useEffect(() => {
+    presetUsed();
+  }, []);
 
   // Keyboard focus goes back to the button that opened the form.
   const opener = useRef<Element | null>(null);

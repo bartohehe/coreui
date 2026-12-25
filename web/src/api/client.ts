@@ -6,6 +6,7 @@ import type {
   PanelConfig,
   Problem,
   Status,
+  TraceResult,
   Zone,
   ZoneRecord,
 } from './types';
@@ -127,4 +128,9 @@ export const analysisQuery = (text: string) =>
 
 export function restartDeployment(): Promise<unknown> {
   return send('POST', '/api/rollout-restart', {});
+}
+
+/** Predicts the path of a query and asks CoreDNS. */
+export function traceQuery(name: string, type: string): Promise<TraceResult> {
+  return send('POST', '/api/trace', { name, type });
 }

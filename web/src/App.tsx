@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { lazy, Suspense, useState } from 'react';
 import { corefileQuery, useConfig, useZones } from './api/client';
-import type { PanelConfig } from './api/types';
+import type { PanelConfig, RecordType, ZoneRecord } from './api/types';
 import styles from './App.module.css';
 import { ArgoCDNotice } from './components/ArgoCDNotice';
 import { Sidebar } from './components/Sidebar';
@@ -11,6 +11,7 @@ import { corefileProblemText } from './lib/corefile';
 import { navigate, useRoute, type View } from './lib/route';
 import { RecordsView } from './records/RecordsView';
 import { useDrafts } from './records/useDrafts';
+import TraceView from './trace/TraceView';
 
 // CodeMirror is larger than the rest of the panel, so it loads on demand.
 const CorefileView = lazy(() => import('./corefile/CorefileView'));
@@ -24,6 +25,8 @@ export function App() {
   const corefile = useQuery(corefileQuery);
   const corefileEdits = useCorefileDraft(corefile.data);
   const [mapOpen, setMapOpen] = useState(true);
+  // "Dodaj rekord dla tej nazwy" in the trace view opens the form in a zone.
+  const [preset, setPreset] = useState<{ zone: string; record: Partial<ZoneRecord> } | null>(null);
 
   const zones = zoneInfos.map((info, i) => {
     const query = zoneQueries[i]!;
@@ -75,10 +78,18 @@ export function App() {
             mapOpen={mapOpen}
             onToggleMap={() => setMapOpen(!mapOpen)}
             onToast={showToast}
+            preset={preset?.zone === info.name ? preset.record : undefined}
+            onPresetUsed={() => setPreset(null)}
           />
         )}
       </>
     );
+  };
+
+  const addRecord = (zone: string, name: string, type: string) => {
+    const editable: string[] = ['A', 'AAAA', 'CNAME', 'TXT', 'MX', 'SRV', 'NS'];
+    setPreset({ zone, record: { name, type: (editable.includes(type) ? type : 'A') as RecordType } });
+    navigate('records', zone);
   };
 
   const content = () => {
@@ -98,6 +109,16 @@ export function App() {
               </Suspense>
             )}
           </>
+        );
+      case 'trace':
+        return (
+          <TraceView
+            config={config.data}
+            zones={zones.flatMap((z) => (z.query.data ? [z.query.data] : []))}
+            query={route.query}
+            pending={zones.some((z) => (z.edits?.pending ?? 0) > 0)}
+            onAddRecord={addRecord}
+          />
         );
       default:
         return <OtherView view={route.view} config={config.data} />;
@@ -138,18 +159,8 @@ function LoadError({ message, onRetry }: { message: string; onRetry: () => void 
   );
 }
 
-function OtherView({ view, config }: { view: Exclude<View, 'records' | 'corefile'>; config: PanelConfig }) {
+function OtherView({ view, config }: { view: Exclude<View, 'records' | 'corefile' | 'trace'>; config: PanelConfig }) {
   switch (view) {
-    case 'trace':
-      return (
-        <>
-          <header>
-            <h1 className={styles.title}>Ścieżka zapytania</h1>
-            <p className={styles.subtitle}>Sprawdź, który blok serwera i który plugin obsłuży nazwę.</p>
-          </header>
-          <Upcoming phase={4} what="Analiza i prawdziwe zapytanie" />
-        </>
-      );
     case 'status':
       return (
         <>

@@ -1,6 +1,7 @@
 import type { Subnet } from '../api/types';
-import { EditIcon, TrashIcon } from '../components/icons';
+import { EditIcon, TraceIcon, TrashIcon } from '../components/icons';
 import { inDHCPPool } from '../lib/addressMap';
+import { navigate } from '../lib/route';
 import { changeOf, type Row } from '../lib/rows';
 import styles from './Records.module.css';
 
@@ -27,17 +28,16 @@ export function RecordTable({ zone, rows, saved, subnets, editable, onEdit, onRe
             <th scope="col">Typ</th>
             <th scope="col">Wartość</th>
             <th scope="col">TTL</th>
-            {editable && (
-              <th scope="col">
-                <span className="sr">Akcje</span>
-              </th>
-            )}
+            <th scope="col">
+              <span className="sr">Akcje</span>
+            </th>
           </tr>
         </thead>
         <tbody>
           {rows.map((r) => {
             const change = changeOf(r, savedById);
-            const label = `rekord ${r.type} ${r.name === '@' ? zone : `${r.name}.${zone}`}`;
+            const fqdn = r.name === '@' ? zone : `${r.name}.${zone}`;
+            const label = `rekord ${r.type} ${fqdn}`;
             return (
               <tr key={r.id}>
                 <td>
@@ -67,28 +67,39 @@ export function RecordTable({ zone, rows, saved, subnets, editable, onEdit, onRe
                   </span>
                 </td>
                 <td className={styles.ttl}>{r.ttl === null ? 'domyślny' : `${r.ttl} s`}</td>
-                {editable && (
-                  <td className={styles.actions}>
-                    <button
-                      type="button"
-                      className="iconbtn"
-                      aria-label={`Edytuj ${label}`}
-                      title="Edytuj"
-                      onClick={() => onEdit(r)}
-                    >
-                      <EditIcon />
-                    </button>
-                    <button
-                      type="button"
-                      className="iconbtn"
-                      aria-label={`Usuń ${label}`}
-                      title="Usuń"
-                      onClick={() => onRemove(r)}
-                    >
-                      <TrashIcon />
-                    </button>
-                  </td>
-                )}
+                <td className={styles.actions}>
+                  <button
+                    type="button"
+                    className="iconbtn"
+                    aria-label={`Prześledź zapytanie ${r.type} o ${fqdn}`}
+                    title="Prześledź zapytanie"
+                    onClick={() => navigate('trace', { name: fqdn, type: r.type })}
+                  >
+                    <TraceIcon />
+                  </button>
+                  {editable && (
+                    <>
+                      <button
+                        type="button"
+                        className="iconbtn"
+                        aria-label={`Edytuj ${label}`}
+                        title="Edytuj"
+                        onClick={() => onEdit(r)}
+                      >
+                        <EditIcon />
+                      </button>
+                      <button
+                        type="button"
+                        className="iconbtn"
+                        aria-label={`Usuń ${label}`}
+                        title="Usuń"
+                        onClick={() => onRemove(r)}
+                      >
+                        <TrashIcon />
+                      </button>
+                    </>
+                  )}
+                </td>
               </tr>
             );
           })}
