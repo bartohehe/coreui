@@ -113,6 +113,13 @@ tasks:
     cmds:
       - go test ./...
 
+  test:coredns:
+    desc: Compare the query trace with a real CoreDNS 1.15.0 in Docker
+    env:
+      COREDNS: docker
+    cmds:
+      - go test -count=1 -run CoreDNS -v ./internal/trace/
+
   go:lint:
     desc: Run go vet and staticcheck (its version is pinned in go.mod)
     cmds:
