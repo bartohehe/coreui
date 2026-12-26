@@ -16,6 +16,7 @@ import (
 	"github.com/bartohehe/coreui/internal/config"
 	"github.com/bartohehe/coreui/internal/store"
 	"github.com/bartohehe/coreui/internal/store/fake"
+	"github.com/bartohehe/coreui/internal/traffic"
 )
 
 // stubStore returns fixed answers, for cases the fake store does not cover.
@@ -30,13 +31,21 @@ func (s stubStore) UpdateConfigMap(context.Context, string, string, string) (sto
 }
 func (s stubStore) Restart(context.Context, time.Time) error  { return s.err }
 func (s stubStore) Pods(context.Context) ([]store.Pod, error) { return nil, s.err }
+func (s stubStore) Logs(context.Context, store.Pod, time.Time) (io.ReadCloser, error) {
+	return nil, s.err
+}
+func (s stubStore) Metrics(context.Context, store.Pod, string) (io.ReadCloser, error) {
+	return nil, s.err
+}
 
 func newHandler(t *testing.T, st store.Store) http.Handler {
 	t.Helper()
 	cfg := config.Default()
 	fake.ApplyDefaults(&cfg)
+	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
 	return New(Options{
-		Logger:  slog.New(slog.NewTextHandler(io.Discard, nil)),
+		Logger:  logger,
+		Traffic: traffic.NewCollector(st, logger),
 		Config:  cfg,
 		Store:   st,
 		UI:      fstest.MapFS{"index.html": {Data: []byte("<html>panel</html>")}},

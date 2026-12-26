@@ -12,6 +12,7 @@ import (
 	"github.com/bartohehe/coreui/internal/config"
 	"github.com/bartohehe/coreui/internal/corefile"
 	"github.com/bartohehe/coreui/internal/store"
+	"github.com/bartohehe/coreui/internal/traffic"
 	"github.com/bartohehe/coreui/internal/zone"
 )
 
@@ -20,6 +21,8 @@ type Options struct {
 	Logger *slog.Logger
 	Config config.Config
 	Store  store.Store
+	// Traffic feeds /api/events. The caller runs it.
+	Traffic *traffic.Collector
 	// UI is the built frontend (web.Dist()).
 	UI fs.FS
 	// Version of the panel itself.
@@ -34,6 +37,7 @@ type api struct {
 	log     *slog.Logger
 	cfg     config.Config
 	store   store.Store
+	traffic *traffic.Collector
 	version string
 	now     func() time.Time
 }
@@ -44,7 +48,7 @@ type api struct {
 // for example "GET /healthz". A request with a matching path but another
 // method gets 405 Method Not Allowed automatically.
 func New(opts Options) http.Handler {
-	a := &api{log: opts.Logger, cfg: opts.Config, store: opts.Store, version: opts.Version, now: opts.Now}
+	a := &api{log: opts.Logger, cfg: opts.Config, store: opts.Store, traffic: opts.Traffic, version: opts.Version, now: opts.Now}
 	if a.now == nil {
 		a.now = time.Now
 	}
@@ -61,6 +65,7 @@ func New(opts Options) http.Handler {
 	mux.HandleFunc("POST /api/corefile/analysis", a.handleAnalyzeCorefile)
 	mux.HandleFunc("POST /api/rollout-restart", a.write(a.handleRestart))
 	mux.HandleFunc("POST /api/trace", a.handleTrace)
+	mux.HandleFunc("GET /api/events", a.handleEvents)
 	mux.HandleFunc("GET /api/", handleAPINotFound)
 	mux.Handle("GET /", staticHandler(opts.Logger, opts.UI))
 

@@ -22,7 +22,7 @@ type traceRequest struct {
 type traceResponse struct {
 	// Analysis is nil when the saved Corefile is broken; Corefile then says
 	// why.
-	Analysis *trace.Analysis  `json:"analysis"`
+	Analysis *trace.Analysis   `json:"analysis"`
 	Corefile *corefile.Problem `json:"corefile,omitempty"`
 	// Response is nil when the real server could not be asked; QueryError
 	// then says why: "no_server", "timeout" or "unreachable".

@@ -11,15 +11,18 @@ import (
 )
 
 type configResponse struct {
-	Version    string       `json:"version"`
-	Fake       bool         `json:"fake"`
-	ReadOnly   bool         `json:"readOnly"`
-	Cluster    string       `json:"cluster"`
-	Namespace  string       `json:"namespace"`
-	ConfigMap  string       `json:"configMap"`
-	Deployment string       `json:"deployment"`
-	Zones      []zoneInfo   `json:"zones"`
-	Subnets    []subnetInfo `json:"subnets"`
+	Version    string `json:"version"`
+	Fake       bool   `json:"fake"`
+	ReadOnly   bool   `json:"readOnly"`
+	Cluster    string `json:"cluster"`
+	Namespace  string `json:"namespace"`
+	ConfigMap  string `json:"configMap"`
+	Deployment string `json:"deployment"`
+	// Upstream is a display name from the configuration, usually empty: the
+	// Corefile then tells which servers forward asks.
+	Upstream string       `json:"upstream"`
+	Zones    []zoneInfo   `json:"zones"`
+	Subnets  []subnetInfo `json:"subnets"`
 	// Hosts are the entries of the hosts plugin. They take addresses too.
 	Hosts []zone.Host `json:"hosts"`
 	// CorefileProblem is set when the zones could not be determined.
@@ -68,6 +71,7 @@ func (a *api) handleConfig(w http.ResponseWriter, r *http.Request) {
 		Namespace:  a.cfg.Namespace,
 		ConfigMap:  a.cfg.ConfigMap,
 		Deployment: a.cfg.Deployment,
+		Upstream:   a.cfg.Upstream,
 		Zones:      []zoneInfo{}, // not nil, so that JSON has [] and not null
 		Subnets:    subnets(a.cfg.Subnets),
 		Hosts:      []zone.Host{},

@@ -19,6 +19,7 @@ import (
 	"github.com/bartohehe/coreui/internal/store"
 	"github.com/bartohehe/coreui/internal/store/fake"
 	"github.com/bartohehe/coreui/internal/store/kube"
+	"github.com/bartohehe/coreui/internal/traffic"
 	"github.com/bartohehe/coreui/web"
 )
 
@@ -51,10 +52,15 @@ func run() error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
+	// Reads logs and metrics until the program stops, then closes the event
+	// streams of all browsers. Shutdown below would wait for them otherwise.
+	collector := traffic.NewCollector(st, logger)
+	go collector.Run(ctx)
+
 	srv := &http.Server{
 		Addr: cfg.Addr,
 		Handler: server.New(server.Options{
-			Logger: logger, Config: cfg, Store: st, UI: web.Dist(), Version: version,
+			Logger: logger, Config: cfg, Store: st, Traffic: collector, UI: web.Dist(), Version: version,
 		}),
 		ReadHeaderTimeout: 10 * time.Second,
 		// No WriteTimeout on purpose: live events are a long-lived stream.
@@ -78,8 +84,8 @@ func run() error {
 	logger.Info("shutting down")
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
-	// Shutdown waits for open requests. Event streams never end on their
-	// own, so running into the timeout is normal.
+	// Shutdown waits for open requests. One that takes longer is cut off,
+	// which is not worth an error.
 	if err := srv.Shutdown(shutdownCtx); err != nil && !errors.Is(err, context.DeadlineExceeded) {
 		return fmt.Errorf("shutdown: %w", err)
 	}
