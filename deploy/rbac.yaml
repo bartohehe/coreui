@@ -1,0 +1,45 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: coreui
+  namespace: coreui
+---
+# The Role lives where CoreDNS runs, so the panel has no rights anywhere
+# else, not even in its own namespace. It can change exactly two objects.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: coreui
+  namespace: lan-dns
+rules:
+  # Read and save zones and the Corefile.
+  - apiGroups: [""]
+    resources: [configmaps]
+    resourceNames: [coredns-lan]
+    verbs: [get, update]
+  # Find the pods and restart the deployment.
+  - apiGroups: [apps]
+    resources: [deployments]
+    resourceNames: [coredns-lan]
+    verbs: [get, patch]
+  # Pod names change, so these two cannot be limited by name.
+  - apiGroups: [""]
+    resources: [pods]
+    verbs: [list]
+  - apiGroups: [""]
+    resources: [pods/log]
+    verbs: [get]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: coreui
+  namespace: lan-dns
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: coreui
+subjects:
+  - kind: ServiceAccount
+    name: coreui
+    namespace: coreui

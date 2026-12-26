@@ -1,0 +1,15 @@
+# The panel has no login, so Traefik lets in only the home network.
+#
+# Traefik must see the real address of the visitor for this. When its Service
+# has the default externalTrafficPolicy: Cluster, every visitor can look like
+# the node or an address of the pod network, and gets 403. See README,
+# "Dostęp do panelu".
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: lan-only
+  namespace: coreui
+spec:
+  ipAllowList:
+    sourceRange:
+      - 192.168.1.0/24

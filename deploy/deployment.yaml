@@ -1,0 +1,66 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: coreui
+  namespace: coreui
+  labels:
+    app.kubernetes.io/name: coreui
+spec:
+  # One replica is enough: the panel keeps no data, only the last queries.
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: coreui
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: coreui
+    spec:
+      serviceAccountName: coreui
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: coreui
+          image: ghcr.io/bartohehe/coreui
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: PANEL_CONFIG
+              value: /etc/coreui/config.yaml
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          # /healthz never touches the cluster, so a slow API server does not
+          # get the panel restarted. /readyz reads the ConfigMap of CoreDNS.
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 20
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 5
+          resources:
+            requests:
+              cpu: 20m
+              memory: 48Mi
+            limits:
+              memory: 192Mi
+          volumeMounts:
+            - name: config
+              mountPath: /etc/coreui
+              readOnly: true
+      volumes:
+        - name: config
+          configMap:
+            name: coreui-config

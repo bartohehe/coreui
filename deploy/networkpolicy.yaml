@@ -1,0 +1,26 @@
+# Only Traefik may connect to the panel, so no other pod can go around the
+# address check in middleware.yaml. It works only when the CNI enforces
+# NetworkPolicy; plain Flannel, the default on Talos, ignores it.
+#
+# A rule for 192.168.1.0/24 would not work here: the connection to the pod
+# comes from Traefik, not from the visitor.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: coreui-from-traefik
+  namespace: coreui
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: coreui
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        # In any namespace, by the label the Traefik Helm chart sets.
+        - namespaceSelector: {}
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: traefik
+      ports:
+        - protocol: TCP
+          port: http

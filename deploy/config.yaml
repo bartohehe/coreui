@@ -1,0 +1,23 @@
+# Settings of the panel. All fields: config.example.yaml in the repository.
+cluster: m920q
+namespace: lan-dns
+configMap: coredns-lan
+deployment: coredns-lan
+service: coredns-lan
+
+# First start: look only. Change to false when everything shows correctly.
+readOnly: true
+
+subnets:
+  - name: LAN
+    cidr: 192.168.1.0/24
+    # DO UZUPEŁNIENIA: pula DHCP z routera. Bez niej mapa adresów może
+    # proponować adresy, które router rozdaje.
+    # dhcp: 192.168.1.100-192.168.1.199
+    reserved:
+      - { ip: 192.168.1.1, label: router }
+      - { ip: 192.168.1.38, label: API klastra }
+      - { ip: 192.168.1.240, label: Traefik }
+      - { ip: 192.168.1.241, label: CoreDNS }
+      # DO UZUPEŁNIENIA: reszta puli MetalLB, jeśli jest większa.
+      # - { ip: 192.168.1.242-192.168.1.250, label: pula MetalLB }
