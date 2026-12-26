@@ -1,0 +1,17 @@
+# Only what the Dockerfile copies matters; keep the build context small and
+# local files out of it.
+.git
+.github
+.task
+.env
+config.yaml
+bin
+deploy
+design
+docs
+PROMPT.md
+web/node_modules
+web/test-results
+web/playwright-report
+web/dist/*
+!web/dist/.gitkeep
