@@ -30,13 +30,21 @@ jobs:
           go-version-file: go.mod
       - uses: go-task/setup-task@v2
       - run: task check
-      # Needs a C compiler, which a development machine may not have.
-      - name: Race detector
-        run: go test -race ./...
-      - name: Compare with a real CoreDNS
-        run: task test:coredns
       - name: Render the manifests
         run: kubectl kustomize deploy > /dev/null
+
+  deep:
+    name: Race detector and real CoreDNS
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - uses: go-task/setup-task@v2
+      - run: task test:coredns
+      # Needs a C compiler, which a development machine may not have.
+      - run: go test -race ./...
 
   e2e:
     name: Browser test
@@ -63,7 +71,7 @@ jobs:
     name: Container image
     # Pull requests only build the image. A push to main publishes it with the
     # commit in the tag (sha-1a2b3c4), a git tag v1.2.3 as 1.2.3 and 1.2.
-    needs: [check, e2e]
+    needs: [check, deep, e2e]
     runs-on: ubuntu-latest
     permissions:
       contents: read
