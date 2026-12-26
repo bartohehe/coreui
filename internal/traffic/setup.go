@@ -1,7 +1,6 @@
 package traffic
 
 import (
-	"net"
 	"slices"
 	"strings"
 
@@ -42,7 +41,6 @@ func readSetup(text string) (setup, error) {
 				metadata = true
 			case "prometheus":
 				metrics = true
-				s.addMetrics(p.Args)
 			case "forward":
 				forward = true
 				s.addUpstreams(p.Args)
@@ -58,26 +56,16 @@ func readSetup(text string) (setup, error) {
 			s.noMetrics = append(s.noMetrics, label)
 		}
 	}
+	for _, e := range corefile.Endpoints(blocks) {
+		switch {
+		case e.Plugin != "prometheus":
+		case e.Local:
+			s.metricsLocal = true
+		case s.metricsPort == "":
+			s.metricsPort = e.Port
+		}
+	}
 	return s, nil
-}
-
-// addMetrics reads "prometheus [ADDRESS]".
-func (s *setup) addMetrics(args []string) {
-	addr := "localhost:9153"
-	if len(args) > 0 {
-		addr = args[0]
-	}
-	host, port, err := net.SplitHostPort(addr)
-	if err != nil {
-		return
-	}
-	if ip := net.ParseIP(host); host == "localhost" || (ip != nil && ip.IsLoopback()) {
-		s.metricsLocal = true
-		return
-	}
-	if s.metricsPort == "" {
-		s.metricsPort = port
-	}
 }
 
 // addUpstreams reads "forward FROM TO...". Only the servers for all names

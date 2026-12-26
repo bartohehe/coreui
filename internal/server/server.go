@@ -65,6 +65,8 @@ func New(opts Options) http.Handler {
 	mux.HandleFunc("POST /api/corefile/analysis", a.handleAnalyzeCorefile)
 	mux.HandleFunc("POST /api/rollout-restart", a.write(a.handleRestart))
 	mux.HandleFunc("POST /api/trace", a.handleTrace)
+	mux.HandleFunc("GET /api/endpoints", a.handleEndpoints)
+	mux.HandleFunc("GET /api/devices", a.handleDevices)
 	mux.HandleFunc("GET /api/events", a.handleEvents)
 	mux.HandleFunc("GET /api/", handleAPINotFound)
 	mux.Handle("GET /", staticHandler(opts.Logger, opts.UI))

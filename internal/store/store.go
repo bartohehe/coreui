@@ -38,9 +38,10 @@ type Store interface {
 	// stream begins with the lines since the given time, or with the last
 	// LogTail lines when since is zero. The caller closes the reader.
 	Logs(ctx context.Context, pod Pod, since time.Time) (io.ReadCloser, error)
-	// Metrics returns the Prometheus metrics of a pod in the text format.
-	// The caller closes the reader.
-	Metrics(ctx context.Context, pod Pod, port string) (io.ReadCloser, error)
+	// Get sends an HTTP GET to a pod, for its health and metrics. err means
+	// there was no answer; every HTTP status counts as one. The caller
+	// closes the body.
+	Get(ctx context.Context, pod Pod, port, path string) (status int, body io.ReadCloser, err error)
 }
 
 // LogTail is how many old lines a new log stream starts with.
@@ -69,6 +70,10 @@ type Pod struct {
 	Image     string
 	Phase     string
 	Ready     bool
-	Restarts  int
-	Created   time.Time
+	// Reason says why the container does not run, e.g. "CrashLoopBackOff".
+	Reason string
+	// Stopping means the pod was asked to end.
+	Stopping bool
+	Restarts int
+	Created  time.Time
 }

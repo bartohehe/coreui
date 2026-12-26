@@ -88,7 +88,7 @@ func TestPodsFollowTheDeploymentSelector(t *testing.T) {
 		Status: corev1.PodStatus{
 			Phase:             corev1.PodRunning,
 			Conditions:        []corev1.PodCondition{{Type: corev1.PodReady, Status: corev1.ConditionTrue}},
-			ContainerStatuses: []corev1.ContainerStatus{{RestartCount: 3}},
+			ContainerStatuses: []corev1.ContainerStatus{{RestartCount: 3, State: corev1.ContainerState{Waiting: &corev1.ContainerStateWaiting{Reason: "CrashLoopBackOff"}}}},
 		},
 	}
 	other := &corev1.Pod{ObjectMeta: object("other", map[string]string{"app": "other"})}
@@ -104,7 +104,7 @@ func TestPodsFollowTheDeploymentSelector(t *testing.T) {
 	if len(pods) != 1 {
 		t.Fatalf("got %d pods, want 1", len(pods))
 	}
-	if p := pods[0]; !p.Ready || p.Restarts != 3 || p.Node != "m920q" || p.Image != "coredns/coredns:1.15.0" {
+	if p := pods[0]; !p.Ready || p.Restarts != 3 || p.Reason != "CrashLoopBackOff" || p.Stopping || p.Node != "m920q" || p.Image != "coredns/coredns:1.15.0" {
 		t.Errorf("unexpected pod: %+v", p)
 	}
 }

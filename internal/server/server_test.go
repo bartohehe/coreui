@@ -34,8 +34,8 @@ func (s stubStore) Pods(context.Context) ([]store.Pod, error) { return nil, s.er
 func (s stubStore) Logs(context.Context, store.Pod, time.Time) (io.ReadCloser, error) {
 	return nil, s.err
 }
-func (s stubStore) Metrics(context.Context, store.Pod, string) (io.ReadCloser, error) {
-	return nil, s.err
+func (s stubStore) Get(context.Context, store.Pod, string, string) (int, io.ReadCloser, error) {
+	return 0, nil, s.err
 }
 
 func newHandler(t *testing.T, st store.Store) http.Handler {

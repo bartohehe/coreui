@@ -4,7 +4,9 @@ import (
 	"bufio"
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
+	"net/http"
 	"slices"
 	"sync"
 	"time"
@@ -343,13 +345,13 @@ func (c *Collector) measure(ctx context.Context, pods []store.Pod, port string) 
 }
 
 func (c *Collector) readMetrics(ctx context.Context, pod store.Pod, port string) (counters, error) {
-	rc, err := c.store.Metrics(ctx, pod, port)
+	status, body, err := c.store.Get(ctx, pod, port, "/metrics")
 	if err != nil {
 		return counters{}, err
 	}
-	if rc == nil {
-		return counters{}, errors.New("no metrics")
+	defer func() { _ = body.Close() }()
+	if status != http.StatusOK {
+		return counters{}, fmt.Errorf("HTTP status %d", status)
 	}
-	defer func() { _ = rc.Close() }()
-	return readCounters(rc)
+	return readCounters(body)
 }

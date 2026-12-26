@@ -32,7 +32,7 @@ func TestAnswerFollowsTheConfigMap(t *testing.T) {
 		}
 	}
 
-	if _, err := s.Metrics(t.Context(), store.Pod{Name: pod}, "9153"); err != nil {
+	if _, _, err := s.Get(t.Context(), store.Pod{Name: pod}, "9153", "/metrics"); err != nil {
 		t.Error(err)
 	}
 	cm, _ := s.ConfigMap(t.Context())
@@ -42,7 +42,7 @@ func TestAnswerFollowsTheConfigMap(t *testing.T) {
 	if line := s.answer(pod, "example.com", "A", now); line != "" {
 		t.Errorf("a block without log wrote %q", line)
 	}
-	if _, err := s.Metrics(t.Context(), store.Pod{Name: pod}, "9153"); err == nil {
+	if _, _, err := s.Get(t.Context(), store.Pod{Name: pod}, "9153", "/metrics"); err == nil {
 		t.Error("metrics without the prometheus plugin")
 	}
 }

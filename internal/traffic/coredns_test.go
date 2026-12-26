@@ -13,6 +13,8 @@ import (
 	"time"
 
 	"github.com/miekg/dns"
+
+	"github.com/bartohehe/coreui/internal/corefile"
 )
 
 // TestCoreDNSLogAndMetrics reads what a real CoreDNS 1.15.0 writes. It runs
@@ -24,9 +26,10 @@ func TestCoreDNSLogAndMetrics(t *testing.T) {
 		t.Skip("needs COREDNS=docker or COREDNS_BIN, see task test:coredns")
 	}
 	dnsPort, metricsPort, upstreamPort := freePort(t), freePort(t), freePort(t)
+	healthPort, readyPort := freePort(t), freePort(t)
 	// The last block plays the upstream, so the test needs no internet. It
 	// drops the aa flag, because a recursive server does not set it.
-	corefile := fmt.Sprintf(`home.arpa:%[1]s {
+	text := fmt.Sprintf(`home.arpa:%[1]s {
     metadata
     log . "{common} {/forward/upstream}"
     prometheus :%[2]s
@@ -36,6 +39,8 @@ func TestCoreDNSLogAndMetrics(t *testing.T) {
 }
 .:%[1]s {
     metadata
+    health :%[4]s
+    ready :%[5]s
     log . "{common} {/forward/upstream}"
     prometheus :%[2]s
     cache 60
@@ -49,9 +54,9 @@ example.com:%[3]s {
         192.0.2.1 example.com
     }
 }
-`, dnsPort, metricsPort, upstreamPort)
+`, dnsPort, metricsPort, upstreamPort, healthPort, readyPort)
 	dir := t.TempDir()
-	if err := os.WriteFile(filepath.Join(dir, "Corefile"), []byte(corefile), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, "Corefile"), []byte(text), 0o644); err != nil {
 		t.Fatal(err)
 	}
 
@@ -61,6 +66,7 @@ example.com:%[3]s {
 		name := "coreui-traffic-" + dnsPort
 		cmd = exec.CommandContext(ctx, "docker", "run", "--rm", "--name", name, "-v", dir+":/etc/coredns:ro",
 			"-p", "127.0.0.1:"+dnsPort+":"+dnsPort+"/udp", "-p", "127.0.0.1:"+metricsPort+":"+metricsPort+"/tcp",
+			"-p", "127.0.0.1:"+healthPort+":"+healthPort+"/tcp", "-p", "127.0.0.1:"+readyPort+":"+readyPort+"/tcp",
 			"coredns/coredns:1.15.0", "-conf", "/etc/coredns/Corefile")
 		t.Cleanup(func() { _ = exec.Command("docker", "rm", "-f", name).Run() })
 	}
@@ -94,6 +100,27 @@ example.com:%[3]s {
 		}
 	}
 	before := scrape(t, metricsPort)
+
+	// The addresses and paths the status view asks.
+	blocks, err := corefile.Parse(text)
+	if err != nil {
+		t.Fatal(err)
+	}
+	endpoints := corefile.Endpoints(blocks)
+	if len(endpoints) != 3 {
+		t.Errorf("endpoints: %+v", endpoints)
+	}
+	for _, e := range endpoints {
+		resp, err := http.Get("http://127.0.0.1:" + e.Port + e.Path)
+		if err != nil {
+			t.Error(err)
+			continue
+		}
+		_ = resp.Body.Close()
+		if resp.StatusCode != http.StatusOK {
+			t.Errorf("%s: %s", e.Plugin, resp.Status)
+		}
+	}
 
 	for _, want := range []struct {
 		name, rcode string

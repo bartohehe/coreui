@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"net/http"
 	"strings"
 	"sync"
 	"testing"
@@ -54,13 +55,13 @@ func (s *scriptedStore) Logs(ctx context.Context, pod store.Pod, since time.Time
 	return r, nil
 }
 
-func (s *scriptedStore) Metrics(context.Context, store.Pod, string) (io.ReadCloser, error) {
+func (s *scriptedStore) Get(context.Context, store.Pod, string, string) (int, io.ReadCloser, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.metrics == "" {
-		return nil, io.ErrUnexpectedEOF
+		return 0, nil, io.ErrUnexpectedEOF
 	}
-	return io.NopCloser(strings.NewReader(s.metrics)), nil
+	return http.StatusOK, io.NopCloser(strings.NewReader(s.metrics)), nil
 }
 
 func (s *scriptedStore) set(change func()) {

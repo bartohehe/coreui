@@ -33,27 +33,23 @@ func (s *Store) Logs(ctx context.Context, pod store.Pod, since time.Time) (io.Re
 	return rc, nil
 }
 
-// metricsClient talks to pods directly. Pod addresses are only reachable
-// inside the cluster, so the proxy settings of the environment are ignored.
-var metricsClient = &http.Client{
+// podClient talks to pods directly. Pod addresses are only reachable inside
+// the cluster, so the proxy settings of the environment are ignored.
+var podClient = &http.Client{
 	Timeout:   3 * time.Second,
 	Transport: &http.Transport{Proxy: nil, IdleConnTimeout: time.Minute},
 }
 
-// Metrics implements store.Store.
-func (s *Store) Metrics(ctx context.Context, pod store.Pod, port string) (io.ReadCloser, error) {
-	url := "http://" + net.JoinHostPort(pod.IP, port) + "/metrics"
+// Get implements store.Store.
+func (s *Store) Get(ctx context.Context, pod store.Pod, port, path string) (int, io.ReadCloser, error) {
+	url := "http://" + net.JoinHostPort(pod.IP, port) + path
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
-		return nil, fmt.Errorf("metrics of pod %s: %w", pod.Name, err)
+		return 0, nil, fmt.Errorf("pod %s: %w", pod.Name, err)
 	}
-	resp, err := metricsClient.Do(req)
+	resp, err := podClient.Do(req)
 	if err != nil {
-		return nil, fmt.Errorf("metrics of pod %s: %w", pod.Name, err)
+		return 0, nil, fmt.Errorf("pod %s: %w", pod.Name, err)
 	}
-	if resp.StatusCode != http.StatusOK {
-		_ = resp.Body.Close()
-		return nil, fmt.Errorf("metrics of pod %s: %s", pod.Name, resp.Status)
-	}
-	return resp.Body, nil
+	return resp.StatusCode, resp.Body, nil
 }

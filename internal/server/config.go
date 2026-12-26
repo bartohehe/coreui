@@ -91,11 +91,19 @@ func (a *api) handleConfig(w http.ResponseWriter, r *http.Request) {
 		_, ok := cm.Data[z.Key()]
 		resp.Zones = append(resp.Zones, zoneInfo{Name: z.Zone, File: z.Path, Key: z.Key(), Missing: !ok})
 	}
-	for _, h := range corefile.HostsSources(blocks) {
-		resp.Hosts = append(resp.Hosts, zone.ParseHosts(cm.Data[h.Key()])...)
-		resp.Hosts = append(resp.Hosts, zone.ParseHosts(h.Inline)...)
-	}
+	resp.Hosts = append(resp.Hosts, hosts(cm, blocks)...)
 	writeJSON(w, http.StatusOK, resp)
+}
+
+// hosts reads the entries of every hosts plugin, from files and written in
+// the Corefile itself.
+func hosts(cm store.ConfigMap, blocks []corefile.Block) []zone.Host {
+	var out []zone.Host
+	for _, h := range corefile.HostsSources(blocks) {
+		out = append(out, zone.ParseHosts(cm.Data[h.Key()])...)
+		out = append(out, zone.ParseHosts(h.Inline)...)
+	}
+	return out
 }
 
 // subnets converts the configuration for the frontend. Parse errors are

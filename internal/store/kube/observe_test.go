@@ -6,7 +6,6 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
-	"strings"
 	"testing"
 	"time"
 
@@ -46,29 +45,28 @@ func TestLogsOptions(t *testing.T) {
 	}
 }
 
-func TestMetrics(t *testing.T) {
-	status := http.StatusOK
+func TestGet(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.WriteHeader(status)
+		w.WriteHeader(http.StatusServiceUnavailable)
 		_, _ = io.WriteString(w, r.URL.Path)
 	}))
-	defer srv.Close()
 	u, _ := url.Parse(srv.URL)
 	host, port, _ := net.SplitHostPort(u.Host)
 	s, _ := newStore()
+	pod := store.Pod{Name: "a", IP: host}
 
-	rc, err := s.Metrics(t.Context(), store.Pod{Name: "a", IP: host}, port)
+	status, body, err := s.Get(t.Context(), pod, port, "/ready")
 	if err != nil {
 		t.Fatal(err)
 	}
-	body, _ := io.ReadAll(rc)
-	_ = rc.Close()
-	if string(body) != "/metrics" {
-		t.Errorf("body = %q", body)
+	text, _ := io.ReadAll(body)
+	_ = body.Close()
+	if status != http.StatusServiceUnavailable || string(text) != "/ready" {
+		t.Errorf("got %d %q", status, text)
 	}
 
-	status = http.StatusNotFound
-	if _, err := s.Metrics(t.Context(), store.Pod{Name: "a", IP: host}, port); err == nil || !strings.Contains(err.Error(), "404") {
-		t.Errorf("err = %v, want 404", err)
+	srv.Close()
+	if _, _, err := s.Get(t.Context(), pod, port, "/ready"); err == nil {
+		t.Error("a pod that does not listen must give an error")
 	}
 }

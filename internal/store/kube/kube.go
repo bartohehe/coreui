@@ -141,8 +141,12 @@ func convertPod(p *corev1.Pod) store.Pod {
 			out.Ready = c.Status == corev1.ConditionTrue
 		}
 	}
+	out.Stopping = p.DeletionTimestamp != nil
 	for _, c := range p.Status.ContainerStatuses {
 		out.Restarts += int(c.RestartCount)
+		if w := c.State.Waiting; w != nil && out.Reason == "" {
+			out.Reason = w.Reason
+		}
 	}
 	return out
 }

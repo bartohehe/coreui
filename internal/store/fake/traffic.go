@@ -7,6 +7,7 @@ import (
 	"io"
 	"maps"
 	"math/rand/v2"
+	"net/http"
 	"slices"
 	"strings"
 	"time"
@@ -30,7 +31,7 @@ var (
 	// Browsers and TVs look for such names on their own.
 	localMissing = []string{"wpad.home.arpa", "telewizor.home.arpa"}
 	clients      = []string{
-		"192.168.1.38", "192.168.1.101", "192.168.1.102", "192.168.1.105", "192.168.1.108", "192.168.1.113", "192.168.1.120",
+		"192.168.1.38", "192.168.1.50", "192.168.1.101", "192.168.1.102", "192.168.1.105", "192.168.1.108", "192.168.1.113",
 	}
 )
 
@@ -224,29 +225,35 @@ func (s *Store) answer(pod, name, qtype string, now time.Time) string {
 	return line
 }
 
-// Metrics implements store.Store. As in the real server, only a prometheus
-// plugin that listens on the asked port answers.
-func (s *Store) Metrics(_ context.Context, pod store.Pod, port string) (io.ReadCloser, error) {
+// Get implements store.Store. As in the real server, only a plugin that
+// listens on the asked port answers.
+func (s *Store) Get(_ context.Context, pod store.Pod, port, path string) (int, io.ReadCloser, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	blocks, err := corefile.Parse(s.data[store.CorefileKey])
 	if err != nil {
-		return nil, fmt.Errorf("metrics of pod %s: %w", pod.Name, err)
+		return 0, nil, fmt.Errorf("pod %s: %w", pod.Name, err)
 	}
-	listening := false
-	for _, b := range blocks {
-		for _, p := range b.Plugins {
-			listening = listening || p.Name == "prometheus" && slices.Equal(p.Args, []string{":" + port})
-		}
-	}
+	listening := slices.ContainsFunc(corefile.Endpoints(blocks), func(e corefile.Endpoint) bool {
+		return !e.Local && e.Port == port && e.Path == path
+	})
 	if !listening {
-		return nil, fmt.Errorf("metrics of pod %s: %w", pod.Name, errors.New("connection refused"))
+		return 0, nil, fmt.Errorf("pod %s: %w", pod.Name, errors.New("connection refused"))
 	}
+	body := "OK"
+	if path == "/metrics" {
+		body = s.metricsText(pod.Name)
+	}
+	return http.StatusOK, io.NopCloser(strings.NewReader(body)), nil
+}
+
+// metricsText must be called with the lock held.
+func (s *Store) metricsText(pod string) string {
 	var b strings.Builder
-	if t := s.traffic[pod.Name]; t != nil {
+	if t := s.traffic[pod]; t != nil {
 		for _, name := range slices.Sorted(maps.Keys(t.metrics)) {
 			fmt.Fprintf(&b, "%s %g\n", name, t.metrics[name])
 		}
 	}
-	return io.NopCloser(strings.NewReader(b.String())), nil
+	return b.String()
 }
