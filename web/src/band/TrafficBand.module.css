@@ -1,10 +1,6 @@
 /* The band is dark in both themes, so most of its colors are fixed, as in
    the design reference. */
 .band {
-  --c-local: #5ccfd6;
-  --c-upstream: #a3b6ff;
-  --c-nxdomain: #f2766a;
-  --c-failure: #f0a24a;
   background: var(--deep);
   border: 1px solid var(--deep-line);
   color: #e6edf2;
@@ -49,7 +45,7 @@
   background: #6b7c89;
 }
 .pulse {
-  background: var(--c-local);
+  background: var(--q-local);
   animation: pulse 2s ease-in-out infinite;
 }
 @keyframes pulse {
@@ -80,7 +76,7 @@
   background: #22384a;
 }
 .button:focus-visible {
-  outline-color: var(--c-local);
+  outline-color: var(--q-local);
 }
 
 .scroll {
@@ -136,7 +132,7 @@
   font-weight: 600;
 }
 .accent {
-  border-color: var(--c-local);
+  border-color: var(--q-local);
 }
 .meta,
 .lastName,
@@ -176,23 +172,6 @@
 .lastCode {
   font-size: 12px;
   color: var(--c);
-}
-
-/* Every element that stands for a query has data-color. */
-.band [data-color='local'] {
-  --c: var(--c-local);
-}
-.band [data-color='upstream'] {
-  --c: var(--c-upstream);
-}
-.band [data-color='nxdomain'] {
-  --c: var(--c-nxdomain);
-}
-.band [data-color='failure'] {
-  --c: var(--c-failure);
-}
-.band [data-color='traced'] {
-  --c: #ffffff;
 }
 
 .legend {

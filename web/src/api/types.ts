@@ -45,6 +45,10 @@ export interface Pod {
   node: string;
   image: string;
   phase: string;
+  /** Why the container does not run, e.g. "CrashLoopBackOff". */
+  reason: string;
+  /** The pod was asked to end. */
+  stopping: boolean;
   ready: boolean;
   restarts: number;
   created: string;
@@ -268,4 +272,15 @@ export interface TrafficState {
   } | null;
   /** Counted from the log of the last minute. */
   minute: { queries: number; clients: number; cache: number; upstream: number };
+}
+
+/** A monitoring address from the saved Corefile. */
+export interface Endpoint {
+  plugin: 'health' | 'ready' | 'prometheus';
+  addr: string;
+  path: string;
+  /** Only the pod itself can reach it, so there are no checks. */
+  local: boolean;
+  /** status 0: no answer. detail: what a pod says when it is not fine. */
+  checks: { pod: string; status: number; detail: string }[];
 }

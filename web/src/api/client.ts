@@ -3,6 +3,7 @@ import type {
   Corefile,
   CorefileAnalysis,
   CorefileProblem,
+  Endpoint,
   PanelConfig,
   Problem,
   Status,
@@ -66,6 +67,23 @@ export function useStatus() {
     queryKey: ['status'],
     queryFn: ({ signal }) => request<Status>('/api/status', { signal }),
     refetchInterval: 10_000,
+  });
+}
+
+export function useEndpoints() {
+  return useQuery({
+    queryKey: ['endpoints'],
+    queryFn: ({ signal }) => request<{ endpoints: Endpoint[] }>('/api/endpoints', { signal }),
+    refetchInterval: 10_000,
+  });
+}
+
+/** Names of the devices in the network, by address. */
+export function useDevices() {
+  return useQuery({
+    queryKey: ['devices'],
+    queryFn: ({ signal }) => request<{ names: Record<string, string> }>('/api/devices', { signal }),
+    refetchInterval: 60_000,
   });
 }
 

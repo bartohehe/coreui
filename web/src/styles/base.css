@@ -205,3 +205,25 @@ a:hover {
   background: var(--err-soft);
   color: var(--err-ink);
 }
+
+/* Colors of queries on the dark areas (the traffic band and the log), the
+   same in both themes. An element that stands for a query has data-color
+   and uses var(--c). */
+:root {
+  --q-local: #5ccfd6;
+}
+[data-color='local'] {
+  --c: var(--q-local);
+}
+[data-color='upstream'] {
+  --c: #a3b6ff;
+}
+[data-color='nxdomain'] {
+  --c: #f2766a;
+}
+[data-color='failure'] {
+  --c: #f0a24a;
+}
+[data-color='traced'] {
+  --c: #ffffff;
+}

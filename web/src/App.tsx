@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { lazy, Suspense, useState } from 'react';
 import { corefileQuery, useConfig, useZones } from './api/client';
-import type { PanelConfig, RecordType, ZoneRecord } from './api/types';
+import type { RecordType, ZoneRecord } from './api/types';
 import styles from './App.module.css';
 import { TrafficBand } from './band/TrafficBand';
 import { ArgoCDNotice } from './components/ArgoCDNotice';
@@ -9,9 +9,10 @@ import { Sidebar } from './components/Sidebar';
 import { useToast } from './components/Toast';
 import { useCorefileDraft } from './corefile/useCorefileDraft';
 import { corefileProblemText } from './lib/corefile';
-import { navigate, useRoute, type View } from './lib/route';
+import { navigate, useRoute } from './lib/route';
 import { RecordsView } from './records/RecordsView';
 import { useDrafts } from './records/useDrafts';
+import { StatusView } from './status/StatusView';
 import TraceView from './trace/TraceView';
 
 // CodeMirror is larger than the rest of the panel, so it loads on demand.
@@ -123,8 +124,8 @@ export function App() {
             onAddRecord={addRecord}
           />
         );
-      default:
-        return <OtherView view={route.view} config={config.data} />;
+      case 'status':
+        return <StatusView config={config.data} />;
     }
   };
 
@@ -167,35 +168,6 @@ function LoadError({ message, onRetry }: { message: string; onRetry: () => void 
       <button type="button" className="btn" onClick={onRetry}>
         Spróbuj ponownie
       </button>
-    </div>
-  );
-}
-
-function OtherView({ view, config }: { view: Exclude<View, 'records' | 'corefile' | 'trace'>; config: PanelConfig }) {
-  switch (view) {
-    case 'status':
-      return (
-        <>
-          <header>
-            <h1 className={styles.title}>Stan</h1>
-            <p className={styles.subtitle}>
-              Wdrożenie <span className="mono">{config.deployment}</span> w przestrzeni nazw{' '}
-              <span className="mono">{config.namespace}</span>
-            </p>
-          </header>
-          <Upcoming phase={6} what="Lista podów, endpointy i log zapytań" />
-        </>
-      );
-  }
-}
-
-/** Placeholder until the phase that builds the view. */
-function Upcoming({ phase, what }: { phase: number; what: string }) {
-  return (
-    <div className={styles.panel}>
-      <p>
-        {what}: powstanie w fazie {phase}.
-      </p>
     </div>
   );
 }

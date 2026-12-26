@@ -5,9 +5,9 @@ rekordy stref, Corefile, ścieżka zapytania, ruch na żywo i stan podów.
 
 Backend w Go, frontend w React, całość w jednej binarce.
 
-**Stan prac:** faza 5 z 7. Działa edycja rekordów i Corefile z zapisem do
-ConfigMap, mapa adresów, restart wdrożenia, ścieżka zapytania i ruch na żywo.
-Widok „Stan” z logiem zapytań dojdzie w fazie 6.
+**Stan prac:** faza 6 z 7. Działają wszystkie widoki: rekordy, Corefile,
+ścieżka zapytania, ruch na żywo i stan. Obraz, GitHub Actions i manifesty
+Kubernetes dojdą w fazie 7.
 
 ## Uruchomienie lokalne
 
@@ -89,7 +89,7 @@ adresu widać samo przewidywanie.
 
 `task test:coredns` uruchamia CoreDNS 1.15.0 w Dockerze na danych
 przykładowych i sprawdza, że przewidywanie zgadza się z jego odpowiedziami,
-a panel rozumie jego log i metryki.
+a panel rozumie jego log, metryki i endpointy.
 Bez Dockera wystarczy binarka CoreDNS:
 
 ```powershell
@@ -124,6 +124,20 @@ prometheus :9153
 - Adresy podów działają tylko w klastrze, więc przy `task dev:cluster` metryk
   zwykle nie ma, a liczby pochodzą z logu.
 - Konto panelu potrzebuje uprawnienia `get` dla `pods/log`.
+
+## Stan
+
+- **Pody:** stan, węzeł, restarty i wiek. Gdy kontener nie działa, widać powód
+  podany przez Kubernetes, np. `CrashLoopBackOff`.
+- **Endpointy z Corefile:** co 10 sekund panel pyta każdy pod o `/health`,
+  `/ready` i `/metrics` pod adresami z zapisanego Corefile. Tak jak metryki
+  działa to tylko w klastrze.
+- **Log zapytań:** ostatnie 200 zapytań ze wszystkich podów. Filtruje się po
+  nazwie, kliencie i kodzie odpowiedzi. „Zatrzymaj listę” pozwala spokojnie
+  czytać, nowe zapytania zbierają się w tle.
+- **Nazwa klienta** obok adresu pochodzi z rekordu PTR, potem z pliku hosts,
+  a na końcu z rekordów A i AAAA w strefach. Gdy wszystkie zapytania mają jeden
+  adres, panel podpowiada, że podmienia go Service.
 
 ## Argo CD
 
