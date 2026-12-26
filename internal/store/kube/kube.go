@@ -133,6 +133,7 @@ func convertPod(p *corev1.Pod) store.Pod {
 		Created: p.CreationTimestamp.Time,
 	}
 	if len(p.Spec.Containers) > 0 {
+		out.Container = p.Spec.Containers[0].Name
 		out.Image = p.Spec.Containers[0].Image
 	}
 	for _, c := range p.Status.Conditions {

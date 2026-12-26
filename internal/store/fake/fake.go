@@ -26,6 +26,7 @@ type Store struct {
 	version int
 	data    map[string]string
 	pods    []store.Pod
+	traffic map[string]*podTraffic // by pod name
 }
 
 // New returns a store filled with the fixture.
@@ -34,20 +35,26 @@ func New(now time.Time) (*Store, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Store{version: 1, data: data, pods: newPods("6f8b9c7d4", now.Add(-50*time.Hour))}, nil
+	return &Store{
+		version: 1,
+		data:    data,
+		pods:    newPods("6f8b9c7d4", now.Add(-50*time.Hour)),
+		traffic: map[string]*podTraffic{},
+	}, nil
 }
 
 // newPods returns the two replicas of one rollout.
 func newPods(rollout string, created time.Time) []store.Pod {
 	pod := func(suffix, ip string) store.Pod {
 		return store.Pod{
-			Name:    "coredns-lan-" + rollout + "-" + suffix,
-			Node:    "m920q",
-			IP:      ip,
-			Image:   "coredns/coredns:1.15.0",
-			Phase:   "Running",
-			Ready:   true,
-			Created: created,
+			Container: "coredns",
+			Name:      "coredns-lan-" + rollout + "-" + suffix,
+			Node:      "m920q",
+			IP:        ip,
+			Image:     "coredns/coredns:1.15.0",
+			Phase:     "Running",
+			Ready:     true,
+			Created:   created,
 		}
 	}
 	return []store.Pod{pod("k2xlp", "10.244.0.21"), pod("q8vtn", "10.244.0.22")}
@@ -104,6 +111,7 @@ func (s *Store) Restart(_ context.Context, now time.Time) error {
 	defer s.mu.Unlock()
 	// Real names carry a hash of the pod template; the time serves as well.
 	s.pods = newPods(strconv.FormatInt(now.Unix(), 36), now)
+	s.traffic = map[string]*podTraffic{}
 	return nil
 }
 

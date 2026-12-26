@@ -6,6 +6,7 @@ package store
 import (
 	"context"
 	"errors"
+	"io"
 	"time"
 )
 
@@ -32,7 +33,18 @@ type Store interface {
 	Restart(ctx context.Context, now time.Time) error
 	// Pods lists the pods of the CoreDNS deployment.
 	Pods(ctx context.Context) ([]Pod, error)
+	// Logs streams the log of a pod until ctx is canceled or the container
+	// stops. Every line starts with its time (RFC 3339) and a space. The
+	// stream begins with the lines since the given time, or with the last
+	// LogTail lines when since is zero. The caller closes the reader.
+	Logs(ctx context.Context, pod Pod, since time.Time) (io.ReadCloser, error)
+	// Metrics returns the Prometheus metrics of a pod in the text format.
+	// The caller closes the reader.
+	Metrics(ctx context.Context, pod Pod, port string) (io.ReadCloser, error)
 }
+
+// LogTail is how many old lines a new log stream starts with.
+const LogTail = 200
 
 // CorefileKey is the ConfigMap key with the CoreDNS configuration.
 const CorefileKey = "Corefile"
@@ -49,12 +61,14 @@ type ConfigMap struct {
 
 // Pod is one CoreDNS pod.
 type Pod struct {
-	Name     string
-	Node     string
-	IP       string
-	Image    string
-	Phase    string
-	Ready    bool
-	Restarts int
-	Created  time.Time
+	Name string
+	Node string
+	IP   string
+	// Container is the one that runs CoreDNS.
+	Container string
+	Image     string
+	Phase     string
+	Ready     bool
+	Restarts  int
+	Created   time.Time
 }
