@@ -5,9 +5,9 @@ rekordy stref, Corefile, ścieżka zapytania, ruch na żywo i stan podów.
 
 Backend w Go, frontend w React, całość w jednej binarce.
 
-**Stan prac:** faza 4 z 7. Działa edycja rekordów i Corefile z zapisem do
-ConfigMap, mapa adresów, restart wdrożenia i ścieżka zapytania. Ruch na żywo
-dojdzie w fazie 5.
+**Stan prac:** faza 5 z 7. Działa edycja rekordów i Corefile z zapisem do
+ConfigMap, mapa adresów, restart wdrożenia, ścieżka zapytania i ruch na żywo.
+Widok „Stan” z logiem zapytań dojdzie w fazie 6.
 
 ## Uruchomienie lokalne
 
@@ -34,8 +34,9 @@ Komendy są takie same na Windows i macOS.
 
 `PANEL_FAKE=1` trzyma wszystko w pamięci: dwie strefy (`home.arpa`
 i `k8s.home.arpa`), plik hosts i dwa pody. Dane są w
-[internal/store/fake/fixture](internal/store/fake/fixture). W panelu widać
-wtedy znacznik „dane przykładowe”.
+[internal/store/fake/fixture](internal/store/fake/fixture). Ruch jest zmyślony,
+ale odpowiedzi wynikają z bieżących stref i Corefile, więc po edycji się
+zmieniają. W panelu widać wtedy znacznik „dane przykładowe”.
 
 ## Praca z klastrem
 
@@ -87,12 +88,42 @@ np. `PANEL_DNS_ADDRESS=192.168.1.241:53`. Na danych przykładowych bez tego
 adresu widać samo przewidywanie.
 
 `task test:coredns` uruchamia CoreDNS 1.15.0 w Dockerze na danych
-przykładowych i sprawdza, że przewidywanie zgadza się z jego odpowiedziami.
+przykładowych i sprawdza, że przewidywanie zgadza się z jego odpowiedziami,
+a panel rozumie jego log i metryki.
 Bez Dockera wystarczy binarka CoreDNS:
 
 ```powershell
-$env:COREDNS_BIN = 'C:\sciezka\do\coredns.exe'; go test -run CoreDNS ./internal/trace/
+$env:COREDNS_BIN = 'C:\sciezka\do\coredns.exe'; go test -run CoreDNS ./internal/trace/ ./internal/traffic/
 ```
+
+## Ruch DNS
+
+Pas u góry każdego widoku bierze dane z dwóch miejsc:
+
+- **Liczby** z metryk każdego poda (`:9153/metrics`), odczytywanych co 5 sekund.
+- **Kropki** z logu zapytań. Każda kropka to jedno prawdziwe zapytanie. Naraz
+  jest ich najwyżej 18, reszta liczy się tylko w metrykach.
+
+Potrzebne są do tego w każdym bloku serwera:
+
+```
+metadata
+log . "{common} {/forward/upstream}"
+prometheus :9153
+```
+
+- Samo `prometheus` słucha na `localhost:9153`, czyli tylko wewnątrz poda.
+- Dłuższy format logu mówi, które zapytania poszły do upstreamu. Ze zwykłym `log`
+  panel zgaduje po czasie: odpowiedź szybsza niż 1 ms uznaje za cache.
+- Odpowiedzi z flagą `aa` panel pokazuje jako lokalne także wtedy, gdy przyszły
+  z cache, bo w logu wyglądają tak samo.
+- Gdy czegoś brakuje, pas mówi czego i pokazuje linie do wklejenia.
+- „Klienci” to liczba różnych adresów w logu. Service z domyślnym
+  `externalTrafficPolicy: Cluster` zwykle podmienia adres urządzenia na adres
+  węzła i wtedy wszyscy wyglądają jak jeden klient. Pomaga `Local`.
+- Adresy podów działają tylko w klastrze, więc przy `task dev:cluster` metryk
+  zwykle nie ma, a liczby pochodzą z logu.
+- Konto panelu potrzebuje uprawnienia `get` dla `pods/log`.
 
 ## Argo CD
 

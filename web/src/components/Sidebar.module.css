@@ -103,6 +103,11 @@
   font-size: 13px;
   color: var(--ink-2);
   display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.statusLine {
+  display: flex;
   align-items: center;
   gap: 10px;
 }

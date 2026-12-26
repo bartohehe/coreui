@@ -5,6 +5,7 @@ import type { PanelConfig, TraceResult, Zone } from '../api/types';
 import { corefileProblemText } from '../lib/corefile';
 import { navigate, toHash, TRACE_TYPES, type TraceQuery } from '../lib/route';
 import { examples } from '../lib/trace';
+import { expectTraced } from '../lib/traced';
 import styles from './Trace.module.css';
 import { TraceAnswer } from './TraceAnswer';
 import { TraceRail } from './TraceRail';
@@ -23,7 +24,10 @@ export default function TraceView({ config, zones, query, pending, onAddRecord }
   const [name, setName] = useState(query?.name ?? '');
   const [type, setType] = useState(query?.type ?? 'A');
   const trace = useMutation({
-    mutationFn: (q: TraceQuery) => traceQuery(q.name, q.type),
+    mutationFn: (q: TraceQuery) => {
+      expectTraced(q.name, q.type); // the band marks its dot
+      return traceQuery(q.name, q.type);
+    },
   });
 
   // A link or the back button changes the query in the URL. The form then

@@ -28,6 +28,8 @@ export interface PanelConfig {
   namespace: string;
   configMap: string;
   deployment: string;
+  /** Display name of the upstream, usually empty. */
+  upstream: string;
   zones: ZoneInfo[];
   subnets: Subnet[];
   /** Entries of the hosts plugin. */
@@ -216,4 +218,54 @@ export interface TraceResult {
   queryError?: 'no_server' | 'timeout' | 'unreachable';
   server: string;
   comparison: Comparison | null;
+}
+
+/** Where an answer came from. */
+export type AnswerSource = 'local' | 'cache' | 'upstream';
+
+/** One line of the CoreDNS query log. */
+export interface LoggedQuery {
+  id: number;
+  time: string;
+  pod: string;
+  client: string;
+  name: string;
+  type: string;
+  proto: string;
+  rcode: string;
+  authoritative: boolean;
+  milliseconds: number;
+  source: AnswerSource;
+  /** The log does not name the upstream, so source is an estimate. */
+  guessed: boolean;
+  /** false for lines from before the panel was listening. */
+  live: boolean;
+}
+
+export type FeedStatus = 'waiting' | 'ok' | 'off' | 'local' | 'forbidden' | 'failed' | 'no_pods';
+
+/** One source of data: the query log or the metrics. */
+export interface Feed {
+  status: FeedStatus;
+  /** Server blocks without the plugin. */
+  missing: string[];
+}
+
+export interface TrafficState {
+  problem: '' | 'corefile' | 'cluster';
+  upstreams: string[];
+  log: Feed;
+  metrics: Feed;
+  /** false when the log cannot tell which queries went to an upstream. */
+  upstreamLogged: boolean;
+  /** Per minute, from the metrics. null until there are two measurements. */
+  rates: {
+    requests: number;
+    cacheHits: number | null;
+    upstream: number;
+    upstreamMs: number | null;
+    rcodes: Record<string, number>;
+  } | null;
+  /** Counted from the log of the last minute. */
+  minute: { queries: number; clients: number; cache: number; upstream: number };
 }

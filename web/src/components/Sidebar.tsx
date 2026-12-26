@@ -1,9 +1,11 @@
 import type { ReactNode } from 'react';
 import { useStatus } from '../api/client';
+import { useTraffic } from '../api/events';
 import type { PanelConfig } from '../api/types';
 import { podsReady } from '../lib/plural';
 import { navigate, type View } from '../lib/route';
 import { useTheme } from '../lib/theme';
+import { isBlind } from '../lib/traffic';
 import { CorefileIcon, Logo, MoonIcon, RecordsIcon, StatusIcon, SunIcon, TraceIcon } from './icons';
 import styles from './Sidebar.module.css';
 
@@ -24,9 +26,11 @@ interface Props {
   zones: Map<string, { count: number; pending: boolean }>;
   /** The Corefile has unsaved changes. */
   corefileDirty: boolean;
+  /** false while the traffic band is paused. */
+  live: boolean;
 }
 
-export function Sidebar({ config, view, zone, zones, corefileDirty }: Props) {
+export function Sidebar({ config, view, zone, zones, corefileDirty, live }: Props) {
   const [theme, toggleTheme] = useTheme();
 
   return (
@@ -93,7 +97,10 @@ export function Sidebar({ config, view, zone, zones, corefileDirty }: Props) {
           {theme === 'dark' ? <SunIcon /> : <MoonIcon />}
           {theme === 'dark' ? 'Jasny motyw' : 'Ciemny motyw'}
         </button>
-        <PodSummary />
+        <div className={styles.status}>
+          <PodSummary />
+          <LiveSummary live={live} />
+        </div>
       </div>
     </nav>
   );
@@ -122,9 +129,22 @@ function PodSummary() {
   const ok = pods !== undefined && pods.length > 0 && ready === pods.length;
   const text = !pods ? 'Stan podów nieznany' : pods.length === 0 ? 'Brak podów CoreDNS' : podsReady(ready, pods.length);
   return (
-    <div className={styles.status}>
+    <span className={styles.statusLine}>
       <span aria-hidden="true" className={styles.dot} style={{ background: ok ? 'var(--ok)' : 'var(--warn)' }} />
       {text}
-    </div>
+    </span>
+  );
+}
+
+function LiveSummary({ live }: { live: boolean }) {
+  const { connection, state } = useTraffic();
+  if (connection !== 'lost' && !state) return null;
+  const working = connection === 'open' && state !== null && !isBlind(state);
+  const text = !working ? 'Brak danych o ruchu' : live ? 'Ruch na żywo' : 'Ruch wstrzymany';
+  return (
+    <span className={styles.statusLine}>
+      <span aria-hidden="true" className={styles.dot} style={{ background: working && live ? 'var(--acc)' : 'var(--faint-2)' }} />
+      {text}
+    </span>
   );
 }

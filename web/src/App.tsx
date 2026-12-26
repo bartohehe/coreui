@@ -3,6 +3,7 @@ import { lazy, Suspense, useState } from 'react';
 import { corefileQuery, useConfig, useZones } from './api/client';
 import type { PanelConfig, RecordType, ZoneRecord } from './api/types';
 import styles from './App.module.css';
+import { TrafficBand } from './band/TrafficBand';
 import { ArgoCDNotice } from './components/ArgoCDNotice';
 import { Sidebar } from './components/Sidebar';
 import { useToast } from './components/Toast';
@@ -25,6 +26,8 @@ export function App() {
   const corefile = useQuery(corefileQuery);
   const corefileEdits = useCorefileDraft(corefile.data);
   const [mapOpen, setMapOpen] = useState(true);
+  const [live, setLive] = useState(true);
+  const [bandOpen, setBandOpen] = useState(true);
   // "Dodaj rekord dla tej nazwy" in the trace view opens the form in a zone.
   const [preset, setPreset] = useState<{ zone: string; record: Partial<ZoneRecord> } | null>(null);
 
@@ -127,8 +130,17 @@ export function App() {
 
   return (
     <div className={styles.app}>
-      <Sidebar config={config.data} view={route.view} zone={current?.info.name} zones={summaries} corefileDirty={corefileEdits.dirty} />
+      <Sidebar config={config.data} view={route.view} zone={current?.info.name} zones={summaries} corefileDirty={corefileEdits.dirty} live={live} />
       <main className={styles.main}>
+        {config.data && (
+          <TrafficBand
+            config={config.data}
+            live={live}
+            onToggleLive={() => setLive(!live)}
+            open={bandOpen}
+            onToggleOpen={() => setBandOpen(!bandOpen)}
+          />
+        )}
         {config.isError && <LoadError message={config.error.message} onRetry={() => void config.refetch()} />}
         {config.data?.corefileProblem && route.view !== 'corefile' && (
           <div role="alert" className={`error ${styles.loadError}`}>

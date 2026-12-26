@@ -1,0 +1,312 @@
+/* The band is dark in both themes, so most of its colors are fixed, as in
+   the design reference. */
+.band {
+  --c-local: #5ccfd6;
+  --c-upstream: #a3b6ff;
+  --c-nxdomain: #f2766a;
+  --c-failure: #f0a24a;
+  background: var(--deep);
+  border: 1px solid var(--deep-line);
+  color: #e6edf2;
+  border-radius: 10px;
+  padding: 16px 20px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.titleRow {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.titleRow h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+.summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: #b7c4cf;
+  font-variant-numeric: tabular-nums;
+}
+.liveDot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 4px;
+  background: #6b7c89;
+}
+.pulse {
+  background: var(--c-local);
+  animation: pulse 2s ease-in-out infinite;
+}
+@keyframes pulse {
+  50% {
+    opacity: 0.3;
+  }
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.button {
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid #3a4e5e;
+  border-radius: 6px;
+  background: transparent;
+  color: #e6edf2;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.button:hover {
+  background: #22384a;
+}
+.button:focus-visible {
+  outline-color: var(--c-local);
+}
+
+.scroll {
+  overflow-x: auto;
+}
+.diagram {
+  position: relative;
+  height: 196px;
+  min-width: 760px;
+}
+.line {
+  position: absolute;
+  left: 12.5%;
+  height: 2px;
+  background: #2e4150;
+}
+.laneLabel {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 12px;
+  color: #9fb0bd;
+  white-space: nowrap;
+}
+
+.node {
+  position: absolute;
+  transform: translateX(-50%);
+  box-sizing: border-box;
+  width: 15%;
+  min-width: 124px;
+  max-width: 200px;
+  padding: 8px 12px;
+  background: #1c2d3a;
+  border: 1px solid #3a4e5e;
+  border-radius: 8px;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1px;
+  font-size: 13px;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+}
+.node > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.node strong {
+  font-size: 14px;
+  font-weight: 600;
+}
+.accent {
+  border-color: var(--c-local);
+}
+.meta,
+.lastName,
+.lastCode,
+.dotLabel,
+.hint pre {
+  font-family: 'JetBrains Mono Variable', ui-monospace, monospace;
+}
+.meta {
+  font-size: 12px;
+  color: #9fb0bd;
+}
+
+.last {
+  position: absolute;
+  left: 87.5%;
+  top: 22px;
+  transform: translateX(-50%);
+  width: 21%;
+  min-width: 160px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.last > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lastLabel {
+  font-size: 12px;
+  color: #9fb0bd;
+}
+.lastName {
+  font-size: 13px;
+}
+.lastCode {
+  font-size: 12px;
+  color: var(--c);
+}
+
+/* Every element that stands for a query has data-color. */
+.band [data-color='local'] {
+  --c: var(--c-local);
+}
+.band [data-color='upstream'] {
+  --c: var(--c-upstream);
+}
+.band [data-color='nxdomain'] {
+  --c: var(--c-nxdomain);
+}
+.band [data-color='failure'] {
+  --c: var(--c-failure);
+}
+.band [data-color='traced'] {
+  --c: #ffffff;
+}
+
+.legend {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  font-size: 13px;
+  color: #b7c4cf;
+}
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.legend span {
+  width: 10px;
+  height: 10px;
+}
+.legend span,
+.dot {
+  box-sizing: border-box;
+  border-radius: 50%;
+  border: 2px solid var(--c);
+  background: var(--c);
+}
+.legend span[data-hollow],
+.dot[data-hollow] {
+  background: transparent;
+}
+
+.dot {
+  position: absolute;
+  left: 12.5%;
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+  opacity: 0;
+  z-index: 1;
+  box-shadow: 0 0 var(--glow) var(--c);
+  animation-name: travel;
+  animation-timing-function: cubic-bezier(0.45, 0, 0.25, 1);
+  animation-fill-mode: forwards;
+}
+@keyframes travel {
+  0% {
+    left: 12.5%;
+    opacity: 0;
+  }
+  8% {
+    opacity: 1;
+  }
+  72% {
+    left: var(--stop);
+    opacity: 1;
+  }
+  100% {
+    left: var(--stop);
+    opacity: 0;
+  }
+}
+.traced {
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  z-index: 3;
+}
+.dotLabel {
+  position: absolute;
+  left: 18px;
+  top: -26px;
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: #ffffff;
+  color: #14212b;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.hint {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid #3a4e5e;
+  border-radius: 8px;
+  font-size: 14px;
+}
+.hint p {
+  margin: 0;
+  max-width: 75ch;
+  overflow-wrap: anywhere;
+}
+.hint pre {
+  box-sizing: border-box;
+  max-width: 100%;
+  margin: 0;
+  padding: 10px 14px;
+  overflow-x: auto;
+  border-radius: 6px;
+  background: #1c2d3a;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pulse {
+    animation: none;
+  }
+  .dot {
+    display: none;
+  }
+}
