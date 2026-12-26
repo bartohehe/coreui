@@ -4,6 +4,12 @@ import type { LoggedQuery, TrafficState } from './types';
 /** How many queries the panel keeps, like the backend. */
 const KEEP = 200;
 const RETRY_MS = 5000;
+/**
+ * The backend sends its state every 5 seconds, a little later when the
+ * cluster is slow. Longer silence means a dead connection, even if a proxy
+ * or a sleeping computer keeps it open on this side.
+ */
+const SILENCE_MS = 30_000;
 
 export interface Traffic {
   connection: 'connecting' | 'open' | 'lost';
@@ -19,6 +25,7 @@ export interface Traffic {
 let traffic: Traffic = { connection: 'connecting', state: null, queries: [] };
 let source: EventSource | null = null;
 let retry: ReturnType<typeof setTimeout> | undefined;
+let silence: ReturnType<typeof setTimeout> | undefined;
 const watchers = new Set<() => void>();
 const listeners = new Set<(queries: LoggedQuery[]) => void>();
 
@@ -27,11 +34,31 @@ function update(change: Partial<Traffic>) {
   for (const w of watchers) w();
 }
 
+function disconnect() {
+  clearTimeout(retry);
+  clearTimeout(silence);
+  source?.close();
+  source = null;
+}
+
+function watch() {
+  clearTimeout(silence);
+  silence = setTimeout(() => {
+    update({ connection: 'lost' });
+    connect();
+  }, SILENCE_MS);
+}
+
 function connect() {
+  disconnect();
   source = new EventSource('/api/events');
   const on = <T>(name: string, handle: (data: T) => void) =>
-    source?.addEventListener(name, (e) => handle(JSON.parse((e as MessageEvent<string>).data) as T));
+    source?.addEventListener(name, (e) => {
+      watch();
+      handle(JSON.parse((e as MessageEvent<string>).data) as T);
+    });
 
+  watch();
   source.onopen = () => update({ connection: 'open' });
   source.onerror = () => {
     update({ connection: 'lost' });
@@ -56,9 +83,7 @@ function subscribe(watcher: () => void) {
   return () => {
     watchers.delete(watcher);
     if (watchers.size > 0) return;
-    clearTimeout(retry);
-    source?.close();
-    source = null;
+    disconnect();
   };
 }
 
