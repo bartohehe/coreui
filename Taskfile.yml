@@ -120,6 +120,15 @@ tasks:
     cmds:
       - go test -count=1 -run CoreDNS -v ./internal/trace/ ./internal/traffic/
 
+  e2e:
+    desc: Test the built binary in a real browser (Playwright, sample data)
+    dir: web
+    deps: [build]
+    cmds:
+      # Downloads Chromium on the first run only.
+      - npx playwright install chromium
+      - npm run e2e
+
   go:lint:
     desc: Run go vet and staticcheck (its version is pinned in go.mod)
     cmds:
